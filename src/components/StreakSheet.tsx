@@ -30,16 +30,16 @@ function MonthCalendar() {
   return (
     <View style={styles.cal}>
       <View style={styles.calHead}>
-        <Pressable onPress={() => setOffset((o) => o - 1)} hitSlop={10} style={styles.navBtn}>
+        <Pressable onPress={() => setOffset((o) => o - 1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Mese precedente" style={styles.navBtn}>
           <Text style={styles.nav}>‹</Text>
         </Pressable>
         <View style={{ alignItems: 'center' }}>
           <Text style={styles.month}>
             {MONTHS[first.getMonth()]} {first.getFullYear()}
           </Text>
-          <Text style={styles.monthSub}>{count} giorni di pratica</Text>
+          <Text style={styles.monthSub}>{count} {count === 1 ? 'giorno' : 'giorni'} di pratica</Text>
         </View>
-        <Pressable onPress={() => setOffset((o) => Math.min(0, o + 1))} hitSlop={10} style={[styles.navBtn, offset === 0 && { opacity: 0.3 }]}>
+        <Pressable onPress={() => setOffset((o) => Math.min(0, o + 1))} disabled={offset === 0} hitSlop={10} accessibilityRole="button" accessibilityLabel="Mese successivo" style={[styles.navBtn, offset === 0 && { opacity: 0.3 }]}>
           <Text style={styles.nav}>›</Text>
         </Pressable>
       </View>
@@ -80,7 +80,7 @@ export default function StreakSheet({ visible, onClose }: { visible: boolean; on
 
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 640 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={[styles.flameBox, { backgroundColor: today ? C.sunLight : C.paperDark }]}>
             <Flame size={64} muted={!today} />
@@ -104,7 +104,7 @@ export default function StreakSheet({ visible, onClose }: { visible: boolean; on
                 <Text style={styles.kicker}>PROSSIMO TRAGUARDO · {next.days} GIORNI</Text>
                 <Text style={styles.cardTitle}>{next.title}</Text>
                 <Text style={styles.cardSub}>
-                  +{next.reward} francobolli{next.freeze ? ` · +${next.freeze} protezione` : ''}
+                  +{next.reward} francobolli{next.freeze ? ` · +${next.freeze} ${next.freeze === 1 ? 'protezione' : 'protezioni'}` : ''}
                 </Text>
               </View>
             </View>
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   status: { borderWidth: 2, borderColor: C.ink, borderRadius: 14, padding: 10, marginTop: 14 },
   statusText: { fontFamily: F.bold, fontSize: 14, color: C.ink, lineHeight: 20 },
   card: { backgroundColor: C.white, borderWidth: 2.5, borderColor: C.ink, borderRadius: 18, padding: 14, marginTop: 14, boxShadow: `0px 3px 0px ${C.ink}` },
-  kicker: { fontFamily: F.heavy, fontSize: 10, color: C.coral, letterSpacing: 1 },
+  kicker: { fontFamily: F.heavy, fontSize: 12, color: C.coralText, letterSpacing: 1 },
   cardTitle: { fontFamily: F.display, fontSize: 18, color: C.ink },
   cardSub: { fontFamily: F.bold, fontSize: 13, color: C.inkSoft },
   track: { height: 14, borderRadius: 7, borderWidth: 2, borderColor: C.ink, backgroundColor: C.paper, overflow: 'hidden', marginTop: 12 },

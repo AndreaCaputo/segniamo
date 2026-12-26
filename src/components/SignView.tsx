@@ -6,6 +6,7 @@ import { Loc, Move, Sign } from '../data/course';
 import { HandGlyph } from './Hand';
 import { C, SKIN_TONES } from '../theme';
 import { useSkinTone } from '../state/GameContext';
+import { useReducedMotion } from './ui';
 
 export const LOC_POINTS: Record<Loc, { x: number; y: number }> = {
   neutro: { x: 100, y: 140 },
@@ -20,7 +21,7 @@ export const LOC_POINTS: Record<Loc, { x: number; y: number }> = {
   collo: { x: 100, y: 116 },
   petto: { x: 100, y: 134 },
   spalla: { x: 140, y: 126 },
-  lato: { x: 166, y: 128 },
+  lato: { x: 148, y: 128 },
   avanti: { x: 100, y: 146 },
 };
 
@@ -40,9 +41,8 @@ function MovementMark({ move, x, y }: { move: Move; x: number; y: number }) {
     case 'avanti':
       return (
         <G>
-          <Path d={`M${x + 20} ${y} Q ${x + 40} ${y + 4} ${x + 52} ${y + 22}`} {...s} />
-          <Head x={x + 52} y={y + 22} a={1.0} />
-          <SvgText x={x + 34} y={y + 42} fontSize={11} fontWeight="bold" fill={ARROW} textAnchor="middle">avanti</SvgText>
+          <Path d={`M${x + 30} ${y - 2} Q ${x + 54} ${y + 2} ${x + 66} ${y + 22}`} {...s} />
+          <Head x={x + 66} y={y + 22} a={1.0} />
         </G>
       );
     case 'su':
@@ -154,9 +154,10 @@ function Body() {
  */
 export default function SignView({ sign, size = 200, animate = true }: { sign: Sign; size?: number; animate?: boolean }) {
   const wiggle = useRef(new Animated.Value(0)).current;
+  const still = useReducedMotion(); // the drawn arrows still show the movement
 
   useEffect(() => {
-    if (!animate || sign.movement === 'fermo') return;
+    if (!animate || still || sign.movement === 'fermo') return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(wiggle, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
@@ -165,7 +166,7 @@ export default function SignView({ sign, size = 200, animate = true }: { sign: S
     );
     loop.start();
     return () => loop.stop();
-  }, [animate, sign.movement, wiggle]);
+  }, [animate, still, sign.movement, wiggle]);
 
   const shape = HANDS[sign.hand] ?? HANDS.open;
   const shape2 = HANDS[sign.hand2 ?? sign.hand] ?? shape;
@@ -207,7 +208,6 @@ export default function SignView({ sign, size = 200, animate = true }: { sign: S
       <Svg width={size} height={size} viewBox="0 0 200 200" style={{ position: 'absolute' }}>
         <Body />
         <Circle cx={p.x} cy={p.y} r={8} fill={C.sun} stroke={C.ink} strokeWidth={1.5} opacity={0.9} />
-        <MovementMark move={sign.movement} x={sign.twoHands ? p.x + 20 : p.x} y={p.y} />
       </Svg>
       <Animated.View style={[{ position: 'absolute', width: size, height: size }, translate ? { transform: [translate as any] } : null]}>
         <Svg width={size} height={size} viewBox="0 0 200 200">
@@ -227,6 +227,10 @@ export default function SignView({ sign, size = 200, animate = true }: { sign: S
           )}
         </Svg>
       </Animated.View>
+      {/* above the hand, so it never hides the movement */}
+      <Svg width={size} height={size} viewBox="0 0 200 200" style={{ position: 'absolute' }} pointerEvents="none">
+        <MovementMark move={sign.movement} x={sign.twoHands ? p.x + 20 : p.x} y={p.y} />
+      </Svg>
     </View>
   );
 }

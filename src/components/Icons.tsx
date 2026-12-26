@@ -6,14 +6,14 @@ type P = { size?: number; color?: string; muted?: boolean };
 
 export const Flame = ({ size = 24, muted }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill={muted ? C.grayDark : C.orange} />
-    <Path d="M12 12c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1-2.5 1.5-3 .2 1 .8 1.5 1.5 1.5 0-1.5-.5-2.5 0-3.5z" fill={muted ? C.gray : C.yellow} />
+    <Path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill={muted ? C.inkFaint : C.orange} />
+    <Path d="M12 12c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1.5 1-2.5 1.5-3 .2 1 .8 1.5 1.5 1.5 0-1.5-.5-2.5 0-3.5z" fill={muted ? C.line : C.sun} />
   </Svg>
 );
 
 export const Heart = ({ size = 24, muted }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" fill={muted ? C.grayDark : C.red} />
+    <Path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" fill={muted ? C.inkFaint : C.coral} />
     <Path d="M7.5 8.2a2 2 0 0 1 2-1.4" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" opacity={0.7} />
   </Svg>
 );
@@ -28,7 +28,7 @@ export const Gem = ({ size = 24 }: P) => (
   </Svg>
 );
 
-export const Bolt = ({ size = 24, color = C.yellow }: P) => (
+export const Bolt = ({ size = 24, color = C.sun }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M13 2L4 14h7l-1 8 9-12h-7z" fill={color} />
   </Svg>
@@ -52,7 +52,7 @@ export const Cross = ({ size = 24, color = C.white }: P) => (
   </Svg>
 );
 
-export const Lock = ({ size = 24, color = C.grayDark }: P) => (
+export const Lock = ({ size = 24, color = C.inkFaint }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Rect x={4} y={10} width={16} height={12} rx={3} fill={color} />
     <Path d="M8 10V7a4 4 0 0 1 8 0v3" stroke={color} strokeWidth={2.6} fill="none" />
@@ -67,12 +67,12 @@ export const Chest = ({ size = 24, open }: P & { open?: boolean }) => (
     ) : (
       <Path d="M3 11a9 5 0 0 1 18 0z" fill="#E09A45" />
     )}
-    <Rect x={10} y={10} width={4} height={6} rx={1} fill={C.yellow} />
-    {open && <Circle cx={12} cy={8} r={3} fill={C.blue} />}
+    <Rect x={10} y={10} width={4} height={6} rx={1} fill={C.sun} />
+    {open && <Circle cx={12} cy={8} r={3} fill={C.indigo} />}
   </Svg>
 );
 
-export const Trophy = ({ size = 24, color = C.yellow }: P) => (
+export const Trophy = ({ size = 24, color = C.sun }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M7 3h10v5a5 5 0 0 1-10 0z" fill={color} />
     <Path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4" stroke={color} strokeWidth={2} fill="none" />
@@ -81,47 +81,47 @@ export const Trophy = ({ size = 24, color = C.yellow }: P) => (
   </Svg>
 );
 
-export const HomeIcon = ({ size = 28, color = C.grayDark }: P) => (
+export const HomeIcon = ({ size = 28, color = C.inkFaint }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill={color} />
   </Svg>
 );
 
-export const BookIcon = ({ size = 28, color = C.grayDark }: P) => (
+export const BookIcon = ({ size = 28, color = C.inkFaint }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M4 4h6a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h6z" fill={color} />
   </Svg>
 );
 
-export const ShieldIcon = ({ size = 28, color = C.grayDark }: P) => (
+export const ShieldIcon = ({ size = 28, color = C.inkFaint }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill={color} />
     <Path d="M12 7l1.5 3 3.3.4-2.4 2.3.6 3.3L12 14.4 9 16l.6-3.3-2.4-2.3 3.3-.4z" fill="#fff" opacity={0.85} />
   </Svg>
 );
 
-export const ShopIcon = ({ size = 28, color = C.grayDark }: P) => (
+export const ShopIcon = ({ size = 28, color = C.inkFaint }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M5 8h14l-1 13H6z" fill={color} />
     <Path d="M9 8V6a3 3 0 0 1 6 0v2" stroke={color} strokeWidth={2.2} fill="none" />
   </Svg>
 );
 
-export const UserIcon = ({ size = 28, color = C.grayDark }: P) => (
+export const UserIcon = ({ size = 28, color = C.inkFaint }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Circle cx={12} cy={8} r={5} fill={color} />
     <Path d="M3 22a9 7 0 0 1 18 0z" fill={color} />
   </Svg>
 );
 
-export const CameraIcon = ({ size = 24, color = C.blue }: P) => (
+export const CameraIcon = ({ size = 24, color = C.indigo }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Rect x={2} y={6} width={15} height={12} rx={3} fill={color} />
     <Path d="M17 10l5-3v10l-5-3z" fill={color} />
   </Svg>
 );
 
-export const Dumbbell = ({ size = 24, color = C.red }: P) => (
+export const Dumbbell = ({ size = 24, color = C.coral }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Rect x={2} y={8} width={4} height={8} rx={1} fill={color} />
     <Rect x={18} y={8} width={4} height={8} rx={1} fill={color} />

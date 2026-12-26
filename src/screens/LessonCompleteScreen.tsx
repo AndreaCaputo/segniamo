@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LessonResult } from './LessonScreen';
 import Mascot from '../components/Mascot';
@@ -16,6 +16,7 @@ import { Gem } from '../components/Icons';
 export default function LessonCompleteScreen({ result, onDone }: { result: LessonResult; onDone: () => void }) {
   const [step, setStep] = useState<'stats' | 'streak'>('stats');
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { state } = useGame();
 
   if (step === 'streak') {
@@ -23,7 +24,7 @@ export default function LessonCompleteScreen({ result, onDone }: { result: Lesso
     const today = dayKey();
     return (
       <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <View style={styles.center}>
+        <ScrollView contentContainerStyle={styles.center} showsVerticalScrollIndicator={false}>
           <PopIn>
             <View style={styles.flameBadge}>
               <Flame size={96} />
@@ -58,7 +59,7 @@ export default function LessonCompleteScreen({ result, onDone }: { result: Lesso
                 const active = (state.xpByDay[k] ?? 0) > 0;
                 return (
                   <View key={i} style={{ alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.dayLabel, k === today && { color: C.coral }]}>{d}</Text>
+                    <Text style={[styles.dayLabel, k === today && { color: C.coralText }]}>{d}</Text>
                     <View style={[styles.dayDot, active && { backgroundColor: C.coral }]}>{active && <Check size={14} />}</View>
                   </View>
                 );
@@ -66,7 +67,7 @@ export default function LessonCompleteScreen({ result, onDone }: { result: Lesso
             </View>
             <Text style={styles.weekText}>Torna domani per allungare la serie.</Text>
           </View>
-        </View>
+        </ScrollView>
         <Button3D title="Continua" variant="coral" onPress={onDone} />
       </View>
     );
@@ -76,19 +77,22 @@ export default function LessonCompleteScreen({ result, onDone }: { result: Lesso
   const s = result.seconds % 60;
   const title = result.perfect ? 'Lezione perfetta!' : result.practice ? 'Ripasso fatto!' : 'Tappa completata!';
   const cards = result.newCards.map((id) => SIGN_BY_ID[id]).filter(Boolean);
+  const fanned = cards.slice(0, 4);
+  // cards overlap by 52px: shrink them so the whole fan fits the screen
+  const fanCard = Math.min(120, (width - 88 + 52 * (fanned.length - 1)) / Math.max(1, fanned.length));
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-      <ScrollView contentContainerStyle={styles.center}>
+      <ScrollView contentContainerStyle={styles.center} showsVerticalScrollIndicator={false}>
         {cards.length > 0 ? (
           <>
-            <StampLabel text={`+${cards.length} CARTOLINE`} color={C.indigo} rotate={-5} size={16} />
+            <StampLabel text={`+${cards.length} ${cards.length === 1 ? 'CARTOLINA' : 'CARTOLINE'}`} color={C.indigo} rotate={-5} size={16} />
             <View style={styles.fan}>
-              {cards.slice(0, 4).map((c, i, arr) => {
+              {fanned.map((c, i, arr) => {
                 const mid = (arr.length - 1) / 2;
                 return (
-                  <PopIn key={c.id} delay={i * 120} style={{ marginHorizontal: -26, zIndex: i, transform: [{ translateY: Math.abs(i - mid) * 10 }] }}>
-                    <Postcard sign={c} size="sm" tilt={(i - mid) * 8} animate={false} style={{ width: 120 }} />
+                  <PopIn key={c.id} delay={i * 120} style={{ marginHorizontal: -26, zIndex: i, marginTop: Math.abs(i - mid) * 10 }}>
+                    <Postcard sign={c} size="sm" tilt={(i - mid) * 8} animate={false} style={{ width: fanCard }} />
                   </PopIn>
                 );
               })}
@@ -134,14 +138,14 @@ function StatBox({ label, value, color, delay }: { label: string; value: string;
 const styles = StyleSheet.create({
   wrap: { flex: 1, padding: 20, backgroundColor: C.paper },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
-  fan: { flexDirection: 'row', justifyContent: 'center', marginTop: 20, paddingHorizontal: 30 },
+  fan: { flexDirection: 'row', justifyContent: 'center', marginTop: 20 },
   title: { fontFamily: F.display, fontSize: 30, color: C.ink, textAlign: 'center', letterSpacing: -0.6 },
   sub: { fontFamily: F.bold, fontSize: 15, color: C.inkSoft, marginTop: 6, textAlign: 'center' },
   bigNum: { fontFamily: F.display, fontSize: 84, lineHeight: 92, color: C.coral, marginTop: 8 },
   flameBadge: { width: 150, height: 150, borderRadius: 75, backgroundColor: C.sunLight, borderWidth: 2.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   statsRow: { flexDirection: 'row', gap: 10, marginTop: 26, alignSelf: 'stretch' },
   statBox: { flex: 1, borderWidth: 2.5, borderColor: C.ink, borderRadius: 16, overflow: 'hidden', boxShadow: `0px 4px 0px ${C.ink}` },
-  statLabel: { color: C.ink, fontFamily: F.heavy, fontSize: 11, textAlign: 'center', paddingVertical: 4, letterSpacing: 0.8 },
+  statLabel: { color: C.ink, fontFamily: F.heavy, fontSize: 12, textAlign: 'center', paddingVertical: 4, letterSpacing: 0.3 },
   statInner: { backgroundColor: C.white, borderTopWidth: 2.5, borderColor: C.ink, paddingVertical: 12, alignItems: 'center' },
   statVal: { fontFamily: F.display, fontSize: 22, color: C.ink },
   milestone: { marginTop: 16, alignItems: 'center', backgroundColor: C.white, borderWidth: 2.5, borderColor: C.ink, borderRadius: 18, padding: 14, alignSelf: 'stretch', boxShadow: `0px 4px 0px ${C.ink}` },
@@ -150,7 +154,7 @@ const styles = StyleSheet.create({
   rewardText: { fontFamily: F.heavy, fontSize: 15, color: C.ink },
   nextText: { fontFamily: F.hand, fontSize: 20, color: C.inkSoft, textAlign: 'center', marginTop: 10, paddingHorizontal: 10 },
   goalBox: { marginTop: 16, alignSelf: 'stretch', alignItems: 'center', backgroundColor: C.mintLight, borderWidth: 2.5, borderColor: C.ink, borderRadius: 16, padding: 12 },
-  goalTitle: { fontFamily: F.display, fontSize: 17, color: C.ink },
+  goalTitle: { fontFamily: F.display, fontSize: 17, color: C.ink, textAlign: 'center' },
   comboNote: { fontFamily: F.hand, fontSize: 22, color: C.coral, marginTop: 14 },
   weekCard: { borderWidth: 2.5, borderColor: C.ink, borderRadius: 18, padding: 16, marginTop: 24, alignSelf: 'stretch', backgroundColor: C.white },
   weekRow: { flexDirection: 'row', justifyContent: 'space-between' },

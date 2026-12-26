@@ -1,16 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '../state/GameContext';
 import { ALL_LESSONS, LessonDef, SIGN_BY_ID, UNITS, UnitDef } from '../data/course';
-import { C, F, UNIT_COLORS } from '../theme';
+import { C, F, UNIT_COLORS, onColor } from '../theme';
 import StatsBar from '../components/StatsBar';
 import Mascot from '../components/Mascot';
 import Postcard from '../components/Postcard';
 import { Bounce, Button3D, PostStamp, StampLabel } from '../components/ui';
 import { Check, Chest, Lock, Star, Trophy } from '../components/Icons';
 import { Sheet } from '../components/Sheet';
-import { dayKey } from '../utils/date';
+import { dayKey, hoursToMidnight } from '../utils/date';
 import { lessonXp } from '../logic/lessonGenerator';
 import { dueSigns, mastery } from '../logic/srs';
 import { activeToday } from '../logic/streak';
@@ -19,14 +20,9 @@ import { Flame } from '../components/Icons';
 const OFFSETS = [0, 64, 84, 40, -30, -74, -52, 0];
 const ROW_H = 118;
 const NODE = 74;
+const STAMP_GAP = 90 + NODE / 2 + 12; // from the wrap edge to just past the node ring
 
 type Status = 'done' | 'current' | 'locked';
-
-function hoursToMidnight() {
-  const m = new Date();
-  m.setHours(24, 0, 0, 0);
-  return Math.max(1, Math.ceil((m.getTime() - Date.now()) / 3600000));
-}
 
 export default function HomeScreen({ onStart }: { onStart: (id: string | null) => void }) {
   const { state, dispatch, haptic, isDoubleXp } = useGame();
@@ -125,7 +121,7 @@ export default function HomeScreen({ onStart }: { onStart: (id: string | null) =
                     </Text>
                     <Text style={styles.unitTitle}>{unit.subtitle}</Text>
                   </View>
-                  <Pressable onPress={() => setGuide(unit)} style={styles.guideBtn}>
+                  <Pressable onPress={() => setGuide(unit)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Guida ${unit.title}`} style={styles.guideBtn}>
                     <Text style={styles.guideText}>Guida</Text>
                   </Pressable>
                 </View>
@@ -136,7 +132,7 @@ export default function HomeScreen({ onStart }: { onStart: (id: string | null) =
                   </Svg>
                   {unit.lessons.length > 2 && (
                     <View
-                      style={[styles.deco, { top: ROW_H * 1.1 }, ui % 2 === 0 ? { left: center - 160 } : { left: center + 70 }]}
+                      style={[styles.deco, { top: ROW_H * 1.1, left: center - 160 }]} // the path bends right here, so the left side is free
                       pointerEvents="none"
                     >
                       <Mascot size={80} mood={ui === 0 ? 'wave' : ui % 3 === 1 ? 'think' : 'happy'} animate={ui < 2} />
@@ -146,11 +142,14 @@ export default function HomeScreen({ onStart }: { onStart: (id: string | null) =
                     const st = statusOf(l);
                     const p = points[li];
                     return (
-                      <View key={l.id} style={[styles.nodeWrap, { left: p.x - 90, top: p.y - NODE / 2 - (st === 'current' ? 34 : 0) }]}>
+                      <View key={l.id} style={[styles.nodeWrap, { left: p.x - 90, top: p.y - NODE / 2 }, st === 'current' && { zIndex: 2 }]}>
                         {st === 'current' && (
-                          <Bounce>
-                            <StampLabel text={l.kind === 'chest' ? 'APRIMI' : 'SEI QUI'} color={C.coral} rotate={-4} size={13} />
-                          </Bounce>
+                          // beside the node, towards the screen centre, so it never covers the previous label
+                          <View style={[styles.hereTag, p.x >= center ? { right: STAMP_GAP, alignItems: 'flex-end' } : { left: STAMP_GAP, alignItems: 'flex-start' }]} pointerEvents="none">
+                            <Bounce>
+                              <StampLabel text={l.kind === 'chest' ? 'APRIMI' : 'SEI QUI'} color={C.coralText} rotate={-4} size={13} />
+                            </Bounce>
+                          </View>
                         )}
                         <PathNode
                           lesson={l}
@@ -161,7 +160,7 @@ export default function HomeScreen({ onStart }: { onStart: (id: string | null) =
                             setSelected({ lesson: l, unitIndex: ui, li });
                           }}
                         />
-                        <Text style={[styles.nodeLabel, st === 'locked' && { color: C.inkFaint }]} numberOfLines={1}>
+                        <Text style={[styles.nodeLabel, st === 'locked' && { color: C.inkSoft }]} numberOfLines={1}>
                           {l.title}
                         </Text>
                       </View>
@@ -211,12 +210,11 @@ function LessonSheet({
   const { state } = useGame();
   const { lesson: l, unitIndex, li } = sel;
   const unit = UNITS[unitIndex];
-  const col = UNIT_COLORS[unitIndex % UNIT_COLORS.length];
   const signs = l.signs.map((id) => SIGN_BY_ID[id]).filter(Boolean).slice(0, 4);
   const kind = l.kind === 'review' ? 'Ripasso' : l.kind === 'spell' ? 'Dattilologia' : l.kind === 'chest' ? 'Forziere' : 'Nuove cartoline';
   return (
     <View>
-      <Text style={[styles.unitKicker, { color: col.main }]}>
+      <Text style={styles.unitKicker}>
         {unit.title.toUpperCase()} · TAPPA {li + 1} · {kind.toUpperCase()}
       </Text>
       <Text style={styles.sheetTitleLeft}>{l.title}</Text>
@@ -259,17 +257,22 @@ function LessonSheet({
 
 function PathNode({ lesson, status, color, onPress }: { lesson: LessonDef; status: Status; color: string; onPress: () => void }) {
   const locked = status === 'locked';
+  const bg = locked ? C.paper : lesson.kind === 'chest' ? C.sunLight : color;
+  const fg = onColor(bg);
   let icon: React.ReactNode;
   if (lesson.kind === 'chest') icon = <Chest size={44} open={status === 'done'} />;
-  else if (lesson.kind === 'review') icon = <Trophy size={34} color={locked ? C.inkFaint : C.white} />;
-  else if (locked) icon = <Lock size={26} color={C.inkFaint} />;
-  else if (status === 'done') icon = <Check size={34} />;
-  else if (lesson.kind === 'spell') icon = <Text style={{ fontFamily: F.hand, color: C.white, fontSize: 32 }}>Aa</Text>;
-  else icon = <Star size={34} />;
+  else if (lesson.kind === 'review') icon = <Trophy size={34} color={locked ? C.inkSoft : fg} />;
+  else if (locked) icon = <Lock size={26} color={C.inkSoft} />;
+  else if (status === 'done') icon = <Check size={34} color={fg} />;
+  else if (lesson.kind === 'spell') icon = <Text style={{ fontFamily: F.hand, color: fg, fontSize: 32 }}>Aa</Text>;
+  else icon = <Star size={34} color={fg} />;
 
-  const bg = locked ? C.paper : lesson.kind === 'chest' ? C.sunLight : color;
   return (
-    <Pressable onPress={onPress}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${lesson.title}, ${status === 'done' ? 'completata' : status === 'current' ? 'tappa attuale' : 'bloccata'}`}
+    >
       {({ pressed }) => (
         <View style={status === 'current' ? [styles.ring, { borderColor: color }] : undefined}>
           <View
@@ -293,13 +296,14 @@ function PathNode({ lesson, status, color, onPress }: { lesson: LessonDef; statu
 }
 
 function UnitGuide({ unit, onClose }: { unit: UnitDef | null; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
   const { state } = useGame();
   const signs = unit ? Array.from(new Set(unit.lessons.flatMap((l) => l.signs))).map((id) => SIGN_BY_ID[id]).filter(Boolean) : [];
   return (
     <Modal visible={!!unit} animationType={Platform.OS === 'web' ? 'fade' : 'slide'} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: C.paper }}>
-        <View style={styles.guideHeader}>
-          <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn}>
+        <View style={[styles.guideHeader, { paddingTop: insets.top + 14 }]}>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Chiudi" style={styles.closeBtn}>
             <Text style={{ fontSize: 18, color: C.ink, fontFamily: F.heavy }}>✕</Text>
           </Pressable>
           <View style={{ flex: 1 }}>
@@ -349,7 +353,7 @@ const styles = StyleSheet.create({
   },
   reviewCard: { backgroundColor: C.indigoLight, width: 118 },
   reviewText: { fontFamily: F.hand, fontSize: 18, color: C.indigoDark },
-  goalKicker: { fontFamily: F.heavy, fontSize: 11, color: C.coral, letterSpacing: 1.2 },
+  goalKicker: { fontFamily: F.heavy, fontSize: 12, color: C.coralText, letterSpacing: 1.2 },
   goalVal: { fontFamily: F.display, fontSize: 26, color: C.ink },
   goalOf: { fontFamily: F.bold, fontSize: 14, color: C.inkSoft },
   goalTrack: { height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.ink, backgroundColor: C.paper, overflow: 'hidden', marginTop: 6 },
@@ -369,12 +373,13 @@ const styles = StyleSheet.create({
     boxShadow: `0px 4px 0px ${C.ink}`,
   },
   unitStrip: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 12, borderRightWidth: 2.5, borderColor: C.ink },
-  unitKicker: { fontFamily: F.heavy, fontSize: 11, color: C.inkSoft, letterSpacing: 1.1 },
+  unitKicker: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft, letterSpacing: 1.1 },
   unitTitle: { fontFamily: F.display, fontSize: 19, color: C.ink, marginTop: 1, letterSpacing: -0.3 },
   guideBtn: { borderWidth: 2, borderColor: C.ink, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: C.white },
   guideText: { fontFamily: F.heavy, fontSize: 13, color: C.ink },
   deco: { position: 'absolute' },
   nodeWrap: { position: 'absolute', width: 180, alignItems: 'center' },
+  hereTag: { position: 'absolute', top: NODE / 2 - 16, width: 110 },
   ring: { borderWidth: 3, borderStyle: 'dashed', borderRadius: 60, padding: 6, marginTop: 6 },
   node: {
     width: NODE,
@@ -384,12 +389,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nodeLabel: { fontFamily: F.hand, fontSize: 18, color: C.ink, marginTop: 6 },
+  nodeLabel: { fontFamily: F.hand, fontSize: 18, color: C.ink, marginTop: 6, paddingHorizontal: 6, borderRadius: 8, backgroundColor: C.paper },
   soon: { fontFamily: F.hand, fontSize: 24, color: C.inkSoft, marginTop: 6 },
   sheetTitle: { fontFamily: F.display, fontSize: 24, color: C.ink, textAlign: 'center' },
   sheetTitleLeft: { fontFamily: F.display, fontSize: 24, color: C.ink, letterSpacing: -0.4 },
   sheetSub: { fontFamily: F.bold, fontSize: 15, color: C.inkSoft, textAlign: 'center' },
-  guideHeader: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, paddingTop: 50, borderBottomWidth: 2.5, borderBottomColor: C.ink },
+  guideHeader: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderBottomWidth: 2.5, borderBottomColor: C.ink },
   closeBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: C.white },
   guideHint: { fontFamily: F.hand, fontSize: 20, color: C.inkSoft, textAlign: 'center' },
 });

@@ -6,16 +6,11 @@ param([switch]$Tunnel)
 Set-Location $PSScriptRoot
 
 # Expo SDK 58 richiede Node.js 22 o superiore
-$portable = 'C:\Users\Andreo\AppData\Local\Temp\claude\dbde8a8c894913d9\e48daab5-52f5-4d44-b738-425c6d993fc9\scratchpad\node22\node-v22.21.1-win-x64'
 $major = 0
 try { $major = [int]((node -v) -replace '^v(\d+)\..*', '$1') } catch {}
 if ($major -lt 22) {
-    if (Test-Path "$portable\node.exe") {
-        $env:Path = "$portable;$env:Path"
-    } else {
-        Write-Host "Serve Node.js 22 o superiore: scaricalo da https://nodejs.org e riprova." -ForegroundColor Red
-        exit 1
-    }
+    Write-Host "Serve Node.js 22 o superiore: scaricalo da https://nodejs.org e riprova." -ForegroundColor Red
+    exit 1
 }
 
 if (-not (Test-Path 'node_modules')) { npm install }

@@ -1,7 +1,7 @@
 // Daily reminder notifications (local, no server needed).
 // We schedule the next 7 days one by one so the text can mention the streak,
 // and skip today if the user has already practised.
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { GameState } from '../state/types';
 import { addDays, dayKey, parseDayKey } from '../utils/date';
@@ -35,6 +35,7 @@ export async function askPermission(): Promise<boolean> {
     const cur = await Notifications.getPermissionsAsync();
     if (cur.granted) return true;
     const req = await Notifications.requestPermissionsAsync();
+    if (!req.granted) Alert.alert('Notifiche bloccate', 'Per ricevere il promemoria attivale nelle impostazioni del telefono.');
     return req.granted;
   } catch {
     return false;
@@ -42,8 +43,8 @@ export async function askPermission(): Promise<boolean> {
 }
 
 function message(s: GameState, offset: number): { title: string; body: string } {
-  const streak = offset === 0 ? s.streak : s.streak + offset; // assuming they keep going
-  if (s.streak > 0 && offset <= 1) {
+  // tomorrow the streak is still alive only if today is already done
+  if (s.streak > 0 && (offset === 0 || (offset === 1 && s.lastActive === dayKey()))) {
     return {
       title: `🔥 ${s.streak} ${s.streak === 1 ? 'giorno' : 'giorni'} di fila!`,
       body: 'Non spegnere la fiamma: bastano 3 minuti per una lezione.',
@@ -53,7 +54,7 @@ function message(s: GameState, offset: number): { title: string; body: string } 
     { title: '✋ Gesto ti aspetta', body: 'C’è una nuova cartolina da raccogliere oggi.' },
     { title: '📮 Cartoline in arrivo', body: 'Un ripasso veloce e i segni restano in memoria.' },
     { title: '⏱️ Sfida lampo?', body: 'Quante cartoline riconosci in 60 secondi?' },
-    { title: '🤟 5 minuti di LIS', body: streak > 1 ? `Porta la serie a ${streak} giorni!` : 'Inizia oggi una nuova serie.' },
+    { title: '🤟 5 minuti di LIS', body: 'Inizia oggi una nuova serie.' },
   ];
   return pool[(parseDayKey(dayKey()).getDate() + offset) % pool.length];
 }

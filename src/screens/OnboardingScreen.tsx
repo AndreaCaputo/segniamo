@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Mascot from '../components/Mascot';
 import Postcard from '../components/Postcard';
 import { Bubble, Button3D, ChoiceCard, ProgressBar } from '../components/ui';
@@ -7,6 +7,7 @@ import { HandSvg } from '../components/Hand';
 import { useGame } from '../state/GameContext';
 import { SIGN_BY_ID } from '../data/course';
 import { C, F, SKIN_TONES } from '../theme';
+import { useBack } from '../utils/useBack';
 
 const REASONS = [
   { e: '👨‍👩‍👧', t: 'Parlare con famiglia e amici' },
@@ -27,10 +28,16 @@ const STEPS = 5;
 
 export default function OnboardingScreen() {
   const { state, dispatch } = useGame();
+  const { height } = useWindowDimensions();
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [reason, setReason] = useState<number | null>(null);
   const [goal, setGoal] = useState(20);
+  useBack(() => {
+    if (step === 0) return false;
+    setStep(step - 1);
+    return true;
+  });
 
   if (step === 0) {
     return (
@@ -44,9 +51,12 @@ export default function OnboardingScreen() {
           <Text style={styles.logo}>segniamo</Text>
           <Text style={styles.tag}>Colleziona cartoline, impara la Lingua dei Segni Italiana.</Text>
         </View>
-        <View style={styles.mascotCorner} pointerEvents="none">
-          <Mascot size={110} mood="wave" />
-        </View>
+        {/* on short screens it would cover the tagline */}
+        {height >= 700 && (
+          <View style={styles.mascotCorner} pointerEvents="none">
+            <Mascot size={110} mood="wave" />
+          </View>
+        )}
         <Button3D title="Iniziamo il viaggio" variant="coral" onPress={() => setStep(1)} />
       </View>
     );
@@ -66,7 +76,7 @@ export default function OnboardingScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.wrap}>
         <View style={styles.top}>
-          <Pressable onPress={() => setStep(step - 1)} hitSlop={12} style={styles.back}>
+          <Pressable onPress={() => setStep(step - 1)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Indietro" style={styles.back}>
             <Text style={styles.backText}>‹</Text>
           </Pressable>
           <ProgressBar progress={step / STEPS} />
@@ -84,7 +94,8 @@ export default function OnboardingScreen() {
               value={name}
               onChangeText={setName}
               placeholder="Il tuo nome"
-              placeholderTextColor={C.inkFaint}
+              placeholderTextColor={C.inkSoft}
+              accessibilityLabel="Il tuo nome"
               style={styles.input}
               autoFocus
               maxLength={20}
@@ -135,7 +146,7 @@ export default function OnboardingScreen() {
           {step === STEPS && (
             <View style={styles.preview}>
               {['L_A', 'L_B', 'L_C'].map((id, i) => (
-                <Postcard key={id} sign={SIGN_BY_ID[id]} size="sm" tilt={(i - 1) * 6} animate={false} style={{ width: 106 }} />
+                <Postcard key={id} sign={SIGN_BY_ID[id]} size="sm" tilt={(i - 1) * 6} animate={false} style={{ flex: 1, maxWidth: 106 }} />
               ))}
             </View>
           )}
@@ -189,5 +200,5 @@ const styles = StyleSheet.create({
   goalD: { fontFamily: F.hand, fontSize: 19, color: C.inkSoft },
   tones: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18, justifyContent: 'space-between' },
   toneDot: { position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: C.ink },
-  preview: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 30 },
+  preview: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 30, paddingHorizontal: 12 },
 });

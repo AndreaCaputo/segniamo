@@ -7,6 +7,7 @@ import { Bolt, Gem } from '../components/Icons';
 import { Button3D, PostStamp, useCountdown } from '../components/ui';
 import { currentDaily, questsFor } from '../logic/quests';
 import { dueSigns } from '../logic/srs';
+import { hoursToMidnight } from '../utils/date';
 import { DOUBLE_XP_COST, FREEZE_COST, MAX_FREEZES } from '../state/types';
 import Mascot from '../components/Mascot';
 
@@ -16,9 +17,6 @@ export default function ChallengesScreen({ onLightning, onPractice }: { onLightn
   const quests = questsFor(state);
   const due = dueSigns(state).length;
   const boostLeft = useCountdown(Math.max(0, state.doubleXpUntil - Date.now()));
-  const midnight = new Date();
-  midnight.setHours(24, 0, 0, 0);
-  const hoursLeft = Math.ceil((midnight.getTime() - Date.now()) / 3600000);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
@@ -27,7 +25,7 @@ export default function ChallengesScreen({ onLightning, onPractice }: { onLightn
         {/* daily quests */}
         <View style={styles.sectionHead}>
           <Text style={styles.section}>Missioni di oggi</Text>
-          <Text style={styles.sectionNote}>scadono tra {hoursLeft} h</Text>
+          <Text style={styles.sectionNote}>scadono tra {hoursToMidnight()} h</Text>
         </View>
         <View style={styles.card}>
           {quests.map((q, i) => {
@@ -63,7 +61,7 @@ export default function ChallengesScreen({ onLightning, onPractice }: { onLightn
                     }}
                   >
                     <Gem size={16} />
-                    <Text style={[styles.reward, !done && { color: C.inkFaint }]}>{q.reward}</Text>
+                    <Text style={[styles.reward, !done && { color: C.inkSoft }]}>{q.reward}</Text>
                   </Button3D>
                 )}
               </View>
@@ -75,11 +73,11 @@ export default function ChallengesScreen({ onLightning, onPractice }: { onLightn
         <View style={[styles.card, styles.feature, { backgroundColor: C.indigoLight }]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.featureKicker}>RIPASSO INTELLIGENTE</Text>
-            <Text style={styles.featureTitle}>{due > 0 ? `${due} cartoline da ripassare` : 'Tutto ripassato!'}</Text>
+            <Text style={styles.featureTitle}>{due > 0 ? `${due} ${due === 1 ? 'cartolina' : 'cartoline'} da ripassare` : state.learned.length ? 'Tutto ripassato!' : 'Ancora nessuna cartolina'}</Text>
             <Text style={styles.featureText}>
               Ti riproponiamo i segni proprio quando stai per dimenticarli: più li indovini, più si allungano le pause.
             </Text>
-            <Button3D title={due > 0 ? 'Ripassa ora' : 'Allenati comunque'} variant="indigo" style={{ marginTop: 12 }} onPress={onPractice} />
+            <Button3D title={due > 0 ? 'Ripassa ora' : state.learned.length ? 'Allenati comunque' : 'Prova con le prime lettere'} variant="indigo" style={{ marginTop: 12 }} onPress={onPractice} />
           </View>
         </View>
 
@@ -153,7 +151,7 @@ function ShopRow({
       </View>
       <Button3D variant="white" height={38} disabled={disabled} onPress={onBuy}>
         <Gem size={16} />
-        <Text style={[styles.reward, disabled && { color: C.inkFaint }]}>{price}</Text>
+        <Text style={[styles.reward, disabled && { color: C.inkSoft }]}>{price}</Text>
       </Button3D>
     </View>
   );
@@ -178,10 +176,10 @@ const styles = StyleSheet.create({
   qTrack: { flex: 1, height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.ink, backgroundColor: C.paper, overflow: 'hidden' },
   qFill: { height: '100%' },
   qNum: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft, minWidth: 34, textAlign: 'right' },
-  claimed: { fontFamily: F.display, fontSize: 24, color: C.mint, width: 60, textAlign: 'center' },
+  claimed: { fontFamily: F.display, fontSize: 24, color: C.mintText, width: 60, textAlign: 'center' },
   reward: { fontFamily: F.display, fontSize: 15, color: C.ink },
   feature: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 8 },
-  featureKicker: { fontFamily: F.heavy, fontSize: 11, color: C.inkSoft, letterSpacing: 1.2 },
+  featureKicker: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft, letterSpacing: 1.2 },
   featureTitle: { fontFamily: F.display, fontSize: 21, color: C.ink, marginTop: 2 },
   featureText: { fontFamily: F.regular, fontSize: 14, color: C.ink, marginTop: 4, lineHeight: 19 },
   shopIcon: { width: 48, height: 48, borderRadius: 14, borderWidth: 2, borderColor: C.ink, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' },

@@ -1,6 +1,5 @@
 import type { GameState } from '../state/types';
-import { addDays, dayKey } from '../utils/date';
-import { currentDaily } from './quests';
+import { dayKey } from '../utils/date';
 import { C } from '../theme';
 
 export interface Milestone {
@@ -33,34 +32,20 @@ export function milestoneAt(s: GameState, streak: number): Milestone | undefined
   return MILESTONES.find((m) => m.days === streak && !s.streakRewards.includes(m.days));
 }
 
-/** Streak value after an activity today (without changing state). */
-export function streakAfterActivity(s: GameState, today = dayKey()): number {
-  if (s.lastActive === today) return s.streak;
-  return s.lastActive === addDays(today, -1) ? s.streak + 1 : 1;
-}
-
 export function activeToday(s: GameState) {
   return s.lastActive === dayKey();
-}
-
-/** True when this activity makes the daily XP goal cross the line. */
-export function reachesGoal(s: GameState, xp: number) {
-  const d = currentDaily(s);
-  const todayXp = s.xpByDay[dayKey()] ?? 0;
-  return !d.goalReached && todayXp < s.dailyGoal && todayXp + xp >= s.dailyGoal;
 }
 
 /** The flame gets hotter the longer the streak. */
 export function flameColor(streak: number) {
   if (streak >= 100) return C.plum;
   if (streak >= 30) return C.indigo;
-  if (streak >= 7) return C.coral;
-  return C.orange;
+  return C.coral;
 }
 
 export function streakMessage(s: GameState): string {
   const today = activeToday(s);
   if (s.streak === 0) return 'Fai una lezione oggi per accendere la tua serie.';
   if (today) return 'Fatto per oggi! Torna domani per allungare la serie.';
-  return `Fai almeno una lezione entro mezzanotte per non perdere i tuoi ${s.streak} ${s.streak === 1 ? 'giorno' : 'giorni'}.`;
+  return `Fai almeno una lezione entro mezzanotte per non perdere la tua serie.`;
 }

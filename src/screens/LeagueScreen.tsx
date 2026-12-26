@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useGame } from '../state/GameContext';
-import { C, F } from '../theme';
+import { C, F, onColor } from '../theme';
 import StatsBar from '../components/StatsBar';
 import { PostStamp } from '../components/ui';
 import { addDays, weekStart } from '../utils/date';
@@ -76,7 +76,7 @@ export default function LeagueScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.kicker}>VIAGGIATORI IN</Text>
             <Text style={styles.title}>{league.name}</Text>
-            <Text style={styles.sub}>I primi 7 salgono di mezzo · {daysLeft} {daysLeft === 1 ? 'giorno' : 'giorni'}</Text>
+            <Text style={styles.sub}>Ogni 300 PE sali di mezzo · viaggiatori simulati · si riparte tra {daysLeft} {daysLeft === 1 ? 'giorno' : 'giorni'}</Text>
           </View>
         </View>
         <View style={styles.list}>
@@ -84,12 +84,12 @@ export default function LeagueScreen() {
             const rank = i + 1;
             return (
               <View key={r.name + i}>
-                {rank === 8 && <ZoneLabel text="si sale ▲" color={C.mintDark} />}
-                {rank === rows.length - 4 && <ZoneLabel text="si scende ▼" color={C.coralDark} />}
+                {rank === 8 && <ZoneLabel text="si sale ▲" color={C.mintText} />}
+                {rank === rows.length - 4 && <ZoneLabel text="si scende ▼" color={C.coralText} />}
                 <View style={[styles.row, r.me && styles.meRow]}>
-                  <Text style={[styles.rank, rank <= 3 && { color: C.coral }]}>{rank}</Text>
+                  <Text style={[styles.rank, rank <= 3 && { color: C.coralText }]}>{rank}</Text>
                   <View style={[styles.avatar, { backgroundColor: r.color }]}>
-                    <Text style={styles.avatarText}>{r.name[0]?.toUpperCase()}</Text>
+                    <Text style={[styles.avatarText, { color: onColor(r.color) }]}>{r.name[0]?.toUpperCase()}</Text>
                   </View>
                   <Text style={styles.name} numberOfLines={1}>
                     {r.name}
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     boxShadow: `0px 4px 0px ${C.ink}`,
     marginBottom: 16,
   },
-  kicker: { fontFamily: F.heavy, fontSize: 11, color: C.inkSoft, letterSpacing: 1.2 },
+  kicker: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft, letterSpacing: 1.2 },
   title: { fontFamily: F.display, fontSize: 28, color: C.ink, letterSpacing: -0.5 },
   sub: { fontFamily: F.bold, fontSize: 13, color: C.ink, marginTop: 2 },
   list: { backgroundColor: C.white, borderWidth: 2.5, borderColor: C.ink, borderRadius: 20, paddingVertical: 6, overflow: 'hidden' },
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   meRow: { backgroundColor: C.coralLight },
   rank: { width: 24, fontFamily: F.display, fontSize: 17, color: C.inkSoft, textAlign: 'center' },
   avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.ink },
-  avatarText: { color: C.white, fontFamily: F.display, fontSize: 18 },
+  avatarText: { color: C.white, fontFamily: F.display, fontSize: 19 },
   name: { flex: 1, fontFamily: F.heavy, fontSize: 16, color: C.ink },
   xp: { fontFamily: F.bold, fontSize: 14, color: C.inkSoft },
   zone: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 4 },

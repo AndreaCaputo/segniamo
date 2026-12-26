@@ -5,6 +5,7 @@ import Postcard from '../components/Postcard';
 import StatsBar from '../components/StatsBar';
 import { useGame } from '../state/GameContext';
 import { C, CATEGORY_STYLE, F } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button3D, PostStamp, StampLabel } from '../components/ui';
 import { MirrorEx } from '../exercises/Exercises';
 import { MASTERY_LABEL, mastery } from '../logic/srs';
@@ -18,11 +19,13 @@ export default function AlbumScreen() {
   const [open, setOpen] = useState<Sign | null>(null);
 
   const list = useMemo(() => {
-    const query = q.trim().toLowerCase();
+    // "perche" finds "Perché?": compare without accents
+    const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const query = plain(q.trim());
     return SIGNS.filter((s) => {
       if (cat === 'Raccolte' && !state.learned.includes(s.id)) return false;
       if (cat !== 'Tutte' && cat !== 'Raccolte' && s.category !== cat) return false;
-      return !query || s.word.toLowerCase().includes(query);
+      return !query || plain(s.word).includes(query);
     });
   }, [q, cat, state.learned]);
 
@@ -45,16 +48,15 @@ export default function AlbumScreen() {
         </View>
       </View>
       <View style={{ paddingHorizontal: 16 }}>
-        <TextInput value={q} onChangeText={setQ} placeholder="Cerca una parola…" placeholderTextColor={C.inkFaint} style={styles.search} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Cerca una parola…" placeholderTextColor={C.inkSoft} accessibilityLabel="Cerca una parola" style={styles.search} />
       </View>
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {(['Tutte', 'Raccolte', ...CATEGORIES] as const).map((c) => {
             const active = cat === c;
-            const color = c in CATEGORY_STYLE ? CATEGORY_STYLE[c as Category].color : C.ink;
             return (
-              <Pressable key={c} onPress={() => setCat(c)} style={[styles.chip, active && { backgroundColor: color }]}>
-                <Text style={[styles.chipText, active && { color: color === C.sun ? C.ink : C.white }]}>{c}</Text>
+              <Pressable key={c} onPress={() => setCat(c)} hitSlop={6} accessibilityRole="button" aria-selected={active} style={[styles.chip, active && { backgroundColor: C.ink }]}>
+                <Text style={[styles.chipText, active && { color: C.white }]}>{c}</Text>
               </Pressable>
             );
           })}
@@ -65,7 +67,7 @@ export default function AlbumScreen() {
         keyExtractor={(s) => s.id}
         numColumns={2}
         contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
-        columnWrapperStyle={{ gap: 14 }}
+        columnWrapperStyle={{ justifyContent: 'space-between' }}
         ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
         ListEmptyComponent={<Text style={styles.empty}>Nessuna cartolina qui, per ora.</Text>}
         renderItem={({ item, index }) => {
@@ -90,7 +92,7 @@ export default function AlbumScreen() {
               animate={false}
               tilt={index % 3 === 0 ? -1.5 : index % 3 === 1 ? 1 : 0}
               onPress={() => setOpen(item)}
-              style={{ flex: 1 }}
+              style={{ flex: 1, maxWidth: '48%' }}
             />
           );
         }}
@@ -102,6 +104,7 @@ export default function AlbumScreen() {
 
 function SignDetail({ sign, onClose }: { sign: Sign | null; onClose: () => void }) {
   const { state } = useGame();
+  const insets = useSafeAreaInsets();
   const [mirror, setMirror] = useState(false);
   const close = () => {
     setMirror(false);
@@ -113,8 +116,8 @@ function SignDetail({ sign, onClose }: { sign: Sign | null; onClose: () => void 
   return (
     <Modal visible={!!sign} animationType={Platform.OS === 'web' ? 'fade' : 'slide'} onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: C.paper }}>
-        <View style={styles.modalHeader}>
-          <Pressable onPress={close} hitSlop={12} style={styles.closeBtn}>
+        <View style={[styles.modalHeader, { paddingTop: insets.top + 14 }]}>
+          <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel="Chiudi" style={styles.closeBtn}>
             <Text style={{ fontSize: 18, color: C.ink, fontFamily: F.heavy }}>✕</Text>
           </Pressable>
           <Text style={styles.modalTitle}>{sign?.word}</Text>
@@ -129,7 +132,7 @@ function SignDetail({ sign, onClose }: { sign: Sign | null; onClose: () => void 
               <View style={styles.masteryBox}>
                 <Text style={styles.masteryLabel}>{MASTERY_LABEL[m]}</Text>
                 <Text style={styles.masteryText}>
-                  {card ? `Indovinata ${card.correct} volte su ${card.seen}. ` : ''}
+                  {card ? `Indovinata ${card.correct} ${card.correct === 1 ? 'volta' : 'volte'} su ${card.seen}. ` : ''}
                   {m >= 5 ? 'La conosci benissimo!' : 'Ripassala nei prossimi giorni per farla salire di livello.'}
                 </Text>
               </View>
@@ -163,6 +166,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: F.heavy, fontSize: 14, color: C.ink },
   slot: {
     flex: 1,
+    maxWidth: '48%', // an odd last card keeps its size
     minHeight: 190,
     borderWidth: 2.5,
     borderStyle: 'dashed',
@@ -174,12 +178,12 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   slotWord: { fontFamily: F.hand, fontSize: 26, color: C.inkSoft },
-  slotHint: { fontFamily: F.bold, fontSize: 11, color: C.inkFaint, letterSpacing: 0.5 },
+  slotHint: { fontFamily: F.bold, fontSize: 12, color: C.inkSoft, letterSpacing: 0.5 },
   empty: { fontFamily: F.hand, fontSize: 22, color: C.inkSoft, textAlign: 'center', marginTop: 40 },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, paddingTop: 50, borderBottomWidth: 2.5, borderBottomColor: C.ink },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderBottomWidth: 2.5, borderBottomColor: C.ink },
   modalTitle: { fontFamily: F.display, fontSize: 24, color: C.ink },
   closeBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: C.white },
   masteryBox: { marginTop: 18, backgroundColor: C.white, borderWidth: 2.5, borderColor: C.ink, borderRadius: 16, padding: 14 },
-  masteryLabel: { fontFamily: F.display, fontSize: 18, color: C.coral },
+  masteryLabel: { fontFamily: F.display, fontSize: 18, color: C.coralText },
   masteryText: { fontFamily: F.regular, fontSize: 14, color: C.ink, marginTop: 4, lineHeight: 20 },
 });

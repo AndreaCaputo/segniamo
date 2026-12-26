@@ -22,7 +22,10 @@ import {
   TrueFalseEx,
 } from '../exercises/Exercises';
 import { dayKey } from '../utils/date';
-import { MILESTONES, Milestone, reachesGoal, streakAfterActivity } from '../logic/streak';
+import { MILESTONES, Milestone } from '../logic/streak';
+import { currentDaily } from '../logic/quests';
+import { reducer } from '../state/reducer';
+import { useBack } from '../utils/useBack';
 
 export interface LessonResult {
   xp: number;
@@ -72,8 +75,14 @@ export default function LessonScreen({
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [checked, setChecked] = useState(false);
+  // what the feedback sheet shows: frozen at "Controlla" and kept while the sheet slides away
+  const [verdict, setVerdict] = useState<Answer | null>(null);
   const [combo, setCombo] = useState(0);
   const [quitOpen, setQuitOpen] = useState(false);
+  useBack(() => {
+    setQuitOpen(true);
+    return true;
+  });
 
   const stats = useRef({
     graded: 0,
@@ -82,7 +91,6 @@ export default function LessonScreen({
     bonus: 0,
     mistakes: new Set<string>(),
     seen: new Set<string>(),
-    retried: new Set<string>(),
     start: Date.now(),
   });
   const sheetY = useRef(new Animated.Value(400)).current;
@@ -97,22 +105,21 @@ export default function LessonScreen({
     const xp = lessonXp(lesson, perfect, isDoubleXp) + s.bonus;
     const learned = lesson && lesson.kind !== 'spell' ? lesson.signs : [];
     const reviews: Review[] = Array.from(s.seen).map((id) => ({ id, correct: !s.mistakes.has(id) }));
-    const today = dayKey();
-    const streakExtended = state.lastActive !== today;
-    const newStreak = streakAfterActivity(state, today);
-    const claimed = newStreak === 1 && state.streak !== 1 ? [] : state.streakRewards ?? [];
-    const milestone = MILESTONES.find((m) => m.days === newStreak && !claimed.includes(m.days));
-    const goalReached = reachesGoal(state, xp);
-    dispatch({ type: 'finish', lessonId, xp, perfect, learned, reviews, bestCombo: s.bestCombo });
+    const action = { type: 'finish', lessonId, xp, perfect, learned, reviews, bestCombo: s.bestCombo } as const;
+    // preview with the reducer itself, so the summary always matches what gets saved
+    const after = reducer(state, action);
+    const rewards = after.streakRewards;
+    const milestone = rewards !== state.streakRewards && rewards.length ? MILESTONES.find((m) => m.days === rewards[rewards.length - 1]) : undefined;
+    dispatch(action);
     onFinish({
       xp,
       accuracy: s.graded ? Math.round((s.correct / s.graded) * 100) : 100,
       seconds: Math.round((Date.now() - s.start) / 1000),
       perfect,
-      streakExtended,
-      streak: newStreak,
+      streakExtended: state.lastActive !== dayKey(),
+      streak: after.streak,
       milestone,
-      goalReached,
+      goalReached: !!after.daily.goalReached && !currentDaily(state).goalReached,
       practice,
       newCards: learned.filter((id) => !state.learned.includes(id)),
       bestCombo: s.bestCombo,
@@ -133,6 +140,7 @@ export default function LessonScreen({
   const check = () => {
     if (!answer || !ex || checked) return;
     setChecked(true);
+    setVerdict(answer);
     const s = stats.current;
     s.graded++;
     signsOf(ex).forEach((id) => s.seen.add(id));
@@ -147,8 +155,8 @@ export default function LessonScreen({
       setCombo(0);
       haptic('error');
       signsOf(ex).forEach((id) => s.mistakes.add(id));
-      if (!s.retried.has(ex.key)) {
-        s.retried.add(ex.key);
+      // each exercise comes back once
+      if (!ex.key.endsWith('_r')) {
         setQueue((q) => [...q, { ...ex, key: `${ex.key}_r` } as Exercise]);
       }
     }
@@ -195,7 +203,7 @@ export default function LessonScreen({
       break;
   }
 
-  const ok = answer?.correct;
+  const ok = verdict?.correct;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
@@ -224,6 +232,7 @@ export default function LessonScreen({
 
       <Animated.View
         pointerEvents={checked ? 'auto' : 'none'}
+        aria-hidden={!checked}
         style={[
           styles.feedback,
           { backgroundColor: ok ? C.mintLight : C.coralLight, paddingBottom: Math.max(insets.bottom, 16), transform: [{ translateY: sheetY }] },
@@ -231,22 +240,23 @@ export default function LessonScreen({
       >
         <View style={styles.feedbackRow}>
           <Animated.View style={{ transform: [{ scale: stampScale }] }}>
-            <StampLabel text={ok ? praise : 'QUASI…'} color={ok ? C.mintDark : C.coralDark} rotate={ok ? -8 : 6} size={20} />
+            <StampLabel text={ok ? praise : 'QUASI…'} color={ok ? C.mintText : C.coralText} rotate={ok ? -8 : 6} size={20} />
           </Animated.View>
           <View style={{ flex: 1 }}>
             {ok ? (
-              <Text style={[styles.feedbackText, { color: C.mintDark }]}>
+              <Text style={[styles.feedbackText, { color: C.mintText }]}>
                 {combo >= 5 ? `${combo} di fila, che ritmo!` : 'Cartolina timbrata.'}
               </Text>
             ) : (
               <>
-                <Text style={[styles.feedbackText, { color: C.coralDark }]}>La risposta giusta:</Text>
-                <Text style={styles.feedbackSol}>{answer?.solution}</Text>
+                <Text style={[styles.feedbackText, { color: C.coralText }]}>La risposta giusta:</Text>
+                <Text style={styles.feedbackSol}>{verdict?.solution}</Text>
               </>
             )}
           </View>
         </View>
-        <Button3D title="Avanti" variant={ok ? 'mint' : 'coral'} onPress={next} />
+        {/* the sheet stays mounted off-screen: only act when it is open */}
+        <Button3D title="Avanti" variant={ok ? 'mint' : 'coral'} onPress={checked ? next : undefined} />
       </Animated.View>
 
       <Sheet visible={quitOpen} onClose={() => setQuitOpen(false)}>
@@ -258,7 +268,7 @@ export default function LessonScreen({
           <Button3D
             title="Esci dalla lezione"
             variant="ghost"
-            textStyle={{ color: C.coralDark }}
+            textStyle={{ color: C.coralText }}
             onPress={() => {
               setQuitOpen(false);
               onExit();

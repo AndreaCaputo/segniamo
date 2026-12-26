@@ -100,9 +100,12 @@ function Special({ kind }: { kind: 'C' | 'O' | 'bunch' }) {
   return (
     <G>
       <Wrist />
-      <Palm />
       {FINGERS.map((f, i) => (
         <Seg key={i} x1={f.x + f.w / 2} y1={BASE_Y + 6} x2={56 + i * 3} y2={22} w={f.w - 1} />
+      ))}
+      <Palm />
+      {FINGERS.map((f, i) => (
+        <Line key={i} x1={f.x + f.w / 2} y1={BASE_Y + 6} x2={f.x + f.w / 2 + (56 + i * 3 - f.x - f.w / 2) * 0.3} y2={BASE_Y - 8} stroke={k.fill} strokeWidth={f.w - 1} />
       ))}
       <Seg x1={36} y1={100} x2={56} y2={28} w={12} />
     </G>
@@ -138,6 +141,8 @@ function HandBody({ shape, k }: { shape: HandShape; k: Skin }) {
 
   const extended: React.ReactNode[] = [];
   const curled: React.ReactNode[] = [];
+  // skin-coloured strokes drawn over the palm's top outline so fingers join the palm
+  const joints: React.ReactNode[] = [];
   const order = shape.cross ? [1, 0, 2, 3] : [0, 1, 2, 3];
 
   order.forEach((i) => {
@@ -155,6 +160,8 @@ function HandBody({ shape, k }: { shape: HandShape; k: Skin }) {
     if (shape.cross) angle = i === 0 ? 12 : -8;
     const len = st === 'bent' ? f.len * 0.5 : st === 'diag' ? f.len * 0.85 : f.len;
     const tip = rot(cx, by, cx, BASE_Y - len, angle);
+    const j = rot(cx, by, cx, BASE_Y - 8, angle);
+    joints.push(<Line key={i} x1={cx} y1={by} x2={j.x} y2={j.y} stroke={k.fill} strokeWidth={f.w} />);
     extended.push(
       <G key={i}>
         <Seg x1={cx} y1={by} x2={tip.x} y2={tip.y} w={f.w} />
@@ -181,6 +188,7 @@ function HandBody({ shape, k }: { shape: HandShape; k: Skin }) {
       {thumbBehind && <Thumb state={thumb} />}
       {extended}
       <Palm />
+      {joints}
       {curled}
       {!thumbBehind && <Thumb state={thumb} ring={shape.ring} />}
     </G>

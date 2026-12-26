@@ -1,4 +1,4 @@
-import type { DailyStats, GameState } from '../state/types';
+import { emptyDaily, type DailyStats, type GameState } from '../state/types';
 import { dayKey } from '../utils/date';
 
 export interface Quest {
@@ -38,5 +38,5 @@ export function questsFor(s: GameState, day = dayKey()): Quest[] {
 
 export function currentDaily(s: GameState): DailyStats {
   const today = dayKey();
-  return s.daily.day === today ? s.daily : { ...s.daily, day: today, xp: 0, lessons: 0, bestCombo: 0, reviewed: 0, lightning: 0, perfect: 0, claimed: [] };
+  return s.daily.day === today ? s.daily : emptyDaily(today);
 }

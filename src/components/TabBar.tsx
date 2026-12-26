@@ -21,7 +21,7 @@ export default function TabBar({ tab, onChange, badge }: { tab: Tab; onChange: (
       {TABS.map(({ id, Icon, color, label }) => {
         const active = tab === id;
         return (
-          <Pressable key={id} onPress={() => onChange(id)} style={styles.item} accessibilityLabel={label} accessibilityRole="tab">
+          <Pressable key={id} onPress={() => onChange(id)} style={styles.item} accessibilityLabel={label} accessibilityRole="tab" aria-selected={active}>
             <View style={[styles.iconWrap, active && { backgroundColor: color + '33' }]}>
               <Icon size={26} color={color} active={active} />
               {badge?.[id] && <View style={styles.dot} />}
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   },
   item: { flex: 1, alignItems: 'center' },
   iconWrap: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 14 },
-  label: { fontFamily: F.heavy, fontSize: 11, color: C.inkSoft, marginTop: 1 },
+  label: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft, marginTop: 1 },
   dot: {
     position: 'absolute',
     top: 2,

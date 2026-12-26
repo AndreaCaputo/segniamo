@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesq
 import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold';
 import { Caveat_700Bold } from '@expo-google-fonts/caveat/700Bold';
 import { GameProvider, useGame } from './src/state/GameContext';
-import { C } from './src/theme';
+import { C, MAX_WIDTH } from './src/theme';
 import TabBar, { Tab } from './src/components/TabBar';
 import HomeScreen from './src/screens/HomeScreen';
 import AlbumScreen from './src/screens/AlbumScreen';
@@ -24,6 +24,7 @@ import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
 import LessonCompleteScreen from './src/screens/LessonCompleteScreen';
 import LightningScreen from './src/screens/LightningScreen';
 import { currentDaily, questsFor } from './src/logic/quests';
+import { useBack } from './src/utils/useBack';
 
 type Run = { lessonId: string | null };
 
@@ -33,6 +34,20 @@ function Root() {
   const [run, setRun] = useState<Run | null>(null);
   const [lightning, setLightning] = useState(false);
   const [result, setResult] = useState<LessonResult | null>(null);
+
+  // after "Ricomincia da capo" the new journey starts from the map, not from the profile
+  useEffect(() => {
+    if (!state.onboarded) setTab('home');
+  }, [state.onboarded]);
+
+  // onboarding, lessons and the lightning challenge handle back on their own
+  useBack(() => {
+    if (!state.onboarded || run || lightning) return false;
+    if (result) setResult(null);
+    else if (tab !== 'home') setTab('home');
+    else return false;
+    return true;
+  });
 
   if (!ready) {
     return (
@@ -116,7 +131,9 @@ export default function App() {
       <View style={styles.app}>
         {fontsLoaded ? (
           <GameProvider>
-            <Root />
+            <View style={styles.column}>
+              <Root />
+            </View>
           </GameProvider>
         ) : (
           <View style={styles.center}>
@@ -130,6 +147,8 @@ export default function App() {
 
 const styles = StyleSheet.create({
   app: { flex: 1, backgroundColor: C.paper },
+  // tablets: keep a phone-like column instead of stretching everything
+  column: { flex: 1, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   flex: { flex: 1, backgroundColor: C.paper },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.paper },
 });

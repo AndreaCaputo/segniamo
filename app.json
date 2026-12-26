@@ -43,9 +43,10 @@
       [
         "expo-notifications",
         {
-          "color": "#FF5A4E"
+          "color": "#F04C42"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {

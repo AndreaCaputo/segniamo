@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { C } from '../theme';
+import { useReducedMotion } from './ui';
 
 export type Mood = 'happy' | 'sad' | 'wave' | 'cheer' | 'think';
 
@@ -29,8 +30,9 @@ function Finger({ x, len, angle, droop }: { x: number; len: number; angle: numbe
  */
 export default function Mascot({ size = 120, mood = 'happy', animate = true }: { size?: number; mood?: Mood; animate?: boolean }) {
   const t = useRef(new Animated.Value(0)).current;
+  const still = useReducedMotion();
   useEffect(() => {
-    if (!animate) return;
+    if (!animate || still) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(t, { toValue: 1, duration: mood === 'wave' ? 450 : 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -39,7 +41,7 @@ export default function Mascot({ size = 120, mood = 'happy', animate = true }: {
     );
     loop.start();
     return () => loop.stop();
-  }, [animate, t, mood]);
+  }, [animate, still, t, mood]);
 
   const spread = mood === 'wave' || mood === 'cheer';
   const angles = spread ? [-16, -5, 6, 17] : [-4, -1, 2, 5];

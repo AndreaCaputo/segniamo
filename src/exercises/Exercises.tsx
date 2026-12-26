@@ -12,7 +12,7 @@ import { HandSvg } from '../components/Hand';
 import Mascot from '../components/Mascot';
 import { Bubble, Button3D, ChoiceCard, StampLabel } from '../components/ui';
 import { CameraIcon, Check, Cross } from '../components/Icons';
-import { C, F } from '../theme';
+import { C, F, MAX_WIDTH } from '../theme';
 import { useGame } from '../state/GameContext';
 
 export interface Answer {
@@ -163,7 +163,7 @@ export function MatchEx({ ex, onDone }: ExProps<'match'>) {
       haptic('success');
       setJustMatched(left);
       setTimeout(() => {
-        setMatched((m) => [...m, left]);
+        setMatched((m) => (m.includes(left) ? m : [...m, left]));
         setJustMatched(null);
       }, 350);
     } else {
@@ -253,10 +253,10 @@ function FingerspellPlayer({ word }: { word: string }) {
         ))}
       </View>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-        <Pressable style={styles.smallBtn} onPress={() => setRun((r) => r + 1)}>
+        <Pressable hitSlop={8} accessibilityRole="button" style={styles.smallBtn} onPress={() => setRun((r) => r + 1)}>
           <Text style={styles.smallBtnText}>▶ Ripeti</Text>
         </Pressable>
-        <Pressable style={[styles.smallBtn, slow && { backgroundColor: C.sunLight }]} onPress={() => setSlow((v) => !v)}>
+        <Pressable hitSlop={8} accessibilityRole="button" style={[styles.smallBtn, slow && { backgroundColor: C.sunLight }]} onPress={() => setSlow((v) => !v)}>
           <Text style={styles.smallBtnText}>🐢 {slow ? 'Lento' : 'Normale'}</Text>
         </Pressable>
       </View>
@@ -296,12 +296,12 @@ export function SpellEx({ ex, locked, onChange }: ExProps<'spell'>) {
   const update = (next: number[]) => {
     setPicked(next);
     const typed = next.map((i) => ex.bank[i]).join('');
-    onChange(next.length ? { correct: typed === ex.word, solution: ex.word } : null);
+    onChange(next.length === ex.word.length ? { correct: typed === ex.word, solution: ex.word } : null);
   };
   return (
     <ScrollView contentContainerStyle={styles.pad}>
       <Title kicker="DATTILOLOGIA">
-        Compita <Text style={styles.handWord}>{ex.word}</Text> con le mani
+        Compita <Text style={styles.handWord}>{ex.word}</Text>{'\u00a0'} con le mani
       </Title>
       <Text style={[styles.desc, { marginBottom: 12, color: C.inkSoft }]}>Tocca le forme della mano nell’ordine giusto.</Text>
       <View style={styles.answerLine}>
@@ -372,7 +372,7 @@ export function BuildEx({ ex, locked, onChange }: ExProps<'build'>) {
       <Text style={styles.step}>1 · Forma della mano</Text>
       <View style={styles.row4}>
         {ex.hands.map((h) => (
-          <ChoiceCard key={h} selected={hand === h} state={st(h, hand, s.hand)} onPress={() => setHand(h)} style={styles.cell}>
+          <ChoiceCard key={h} selected={hand === h} state={st(h, hand, s.hand)} onPress={() => setHand(h)} style={styles.cell} pad={2}>
             <HandSvg hand={h} size={50} />
           </ChoiceCard>
         ))}
@@ -381,9 +381,9 @@ export function BuildEx({ ex, locked, onChange }: ExProps<'build'>) {
       <Text style={styles.step}>2 · Luogo</Text>
       <View style={styles.row4}>
         {ex.locs.map((l) => (
-          <ChoiceCard key={l} selected={loc === l} state={st(l, loc, s.location)} onPress={() => setLoc(l)} style={styles.cell}>
+          <ChoiceCard key={l} selected={loc === l} state={st(l, loc, s.location)} onPress={() => setLoc(l)} style={styles.cell} pad={2}>
             <MiniBody loc={l} />
-            <Text style={styles.cellLabel} numberOfLines={1}>{LOC_LABEL[l]}</Text>
+            <Text style={styles.cellLabel} numberOfLines={2}>{LOC_LABEL[l]}</Text>
           </ChoiceCard>
         ))}
       </View>
@@ -391,9 +391,9 @@ export function BuildEx({ ex, locked, onChange }: ExProps<'build'>) {
       <Text style={styles.step}>3 · Movimento</Text>
       <View style={styles.row4}>
         {ex.moves.map((m) => (
-          <ChoiceCard key={m} selected={move === m} state={st(m, move, s.movement)} onPress={() => setMove(m)} style={styles.cell}>
+          <ChoiceCard key={m} selected={move === m} state={st(m, move, s.movement)} onPress={() => setMove(m)} style={styles.cell} pad={2}>
             <Text style={styles.moveIcon}>{MOVE_ICON[m]}</Text>
-            <Text style={styles.cellLabel} numberOfLines={1}>{MOVE_LABEL[m]}</Text>
+            <Text style={styles.cellLabel} numberOfLines={2}>{MOVE_LABEL[m]}</Text>
           </ChoiceCard>
         ))}
       </View>
@@ -455,8 +455,9 @@ export function MirrorEx({ ex, onDone }: ExProps<'mirror'>) {
 }
 
 const styles = StyleSheet.create({
-  pad: { padding: 18, paddingBottom: 40 },
-  kicker: { fontFamily: F.heavy, fontSize: 12, color: C.coral, letterSpacing: 1.5, marginBottom: 2 },
+  // bottom room so the feedback sheet never hides the end of the exercise
+  pad: { padding: 18, paddingBottom: 90, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  kicker: { fontFamily: F.heavy, fontSize: 12, color: C.coralText, letterSpacing: 1.5, marginBottom: 2 },
   kickerRight: { fontFamily: F.hand, fontSize: 18, color: C.inkSoft },
   title: { fontFamily: F.display, fontSize: 24, color: C.ink, letterSpacing: -0.4, lineHeight: 30 },
   handWord: { fontFamily: F.hand, fontSize: 32, color: C.coral },
@@ -512,8 +513,8 @@ const styles = StyleSheet.create({
   tileLetter: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft },
   step: { fontFamily: F.display, fontSize: 16, color: C.ink, marginTop: 14, marginBottom: 8 },
   row4: { flexDirection: 'row', gap: 8 },
-  cell: { flex: 1, height: 92 },
-  cellLabel: { fontFamily: F.bold, fontSize: 10, color: C.ink, marginTop: 2, textAlign: 'center' },
+  cell: { flex: 1, height: 104 },
+  cellLabel: { fontFamily: F.bold, fontSize: 12, lineHeight: 14, color: C.ink, marginTop: 2, textAlign: 'center' },
   moveIcon: { fontFamily: F.display, fontSize: 28, color: C.coral },
   mirrorWrap: { marginTop: 4 },
   cameraBox: {
@@ -524,7 +525,8 @@ const styles = StyleSheet.create({
     borderColor: C.ink,
     backgroundColor: C.paperDark,
   },
-  cameraOff: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 },
+  // content stays at the top: the sign drawing sits in the bottom corner
+  cameraOff: { flex: 1, alignItems: 'center', gap: 10, padding: 16 },
   mirrorRef: {
     position: 'absolute',
     right: 10,

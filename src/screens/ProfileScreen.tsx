@@ -24,7 +24,11 @@ export default function ProfileScreen() {
   const ws = weekStart();
   const week = WEEKDAYS_SHORT.map((d, i) => ({ d, xp: state.xpByDay[addDays(ws, i)] ?? 0 }));
   const maxXp = Math.max(state.dailyGoal, ...week.map((w) => w.xp));
-  const saveName = () => name.trim() && name.trim() !== state.name && dispatch({ type: 'settings', patch: { name: name.trim() } });
+  const saveName = () => {
+    const n = name.trim();
+    if (!n) setName(state.name); // never leave the field empty
+    else if (n !== state.name) dispatch({ type: 'settings', patch: { name: n } });
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
@@ -45,7 +49,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.grid}>
-          <Stat icon={<Flame size={24} />} value={state.streak} label="giorni di fila" />
+          <Stat icon={<Flame size={24} />} value={state.streak} label={state.streak === 1 ? 'giorno di fila' : 'giorni di fila'} />
           <Stat icon={<Bolt size={24} />} value={state.xp} label="PE totali" />
           <Stat icon={<Text style={{ fontSize: 20 }}>🏅</Text>} value={state.longestStreak} label="serie record" />
           <Stat icon={<Text style={{ fontSize: 20 }}>⏱️</Text>} value={state.lightningBest} label="record lampo" />
@@ -76,10 +80,10 @@ export default function ProfileScreen() {
                     <Text style={{ fontSize: 26 }}>{a.emoji}</Text>
                   </PostStamp>
                 </View>
-                <Text style={styles.achTitle} numberOfLines={1}>
+                <Text style={styles.achTitle} numberOfLines={2}>
                   {a.title}
                 </Text>
-                <Text style={styles.achDesc} numberOfLines={2}>
+                <Text style={styles.achDesc} numberOfLines={3}>
                   {done ? a.description : `${Math.min(p.value, p.goal)}/${p.goal} · ${a.description}`}
                 </Text>
               </View>
@@ -90,7 +94,7 @@ export default function ProfileScreen() {
         <Text style={styles.section}>Impostazioni</Text>
         <View style={styles.settings}>
           <Text style={styles.label}>Nome</Text>
-          <TextInput value={name} onChangeText={setName} onEndEditing={saveName} onBlur={saveName} style={styles.input} maxLength={20} />
+          <TextInput value={name} onChangeText={setName} onEndEditing={saveName} onBlur={saveName} accessibilityLabel="Nome" style={styles.input} maxLength={20} />
 
           <Text style={[styles.label, { marginTop: 16 }]}>Colore delle mani nei disegni</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
@@ -98,6 +102,9 @@ export default function ProfileScreen() {
               <Pressable
                 key={i}
                 onPress={() => dispatch({ type: 'settings', patch: { skinTone: i } })}
+                accessibilityRole="button"
+                accessibilityLabel={`Tonalità ${i + 1}`}
+                aria-selected={state.skinTone === i}
                 style={[styles.tone, state.skinTone === i && styles.toneActive]}
               >
                 <View style={[styles.toneDot, { backgroundColor: t.fill }]} />
@@ -114,6 +121,9 @@ export default function ProfileScreen() {
               <Pressable
                 key={g}
                 onPress={() => dispatch({ type: 'settings', patch: { dailyGoal: g } })}
+                hitSlop={6}
+                accessibilityRole="button"
+                aria-selected={state.dailyGoal === g}
                 style={[styles.goal, state.dailyGoal === g && styles.goalActive]}
               >
                 <Text style={[styles.goalText, state.dailyGoal === g && { color: C.white }]}>{g} PE</Text>
@@ -147,10 +157,13 @@ export default function ProfileScreen() {
               </View>
               {state.reminders?.enabled && (
                 <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-                  {[8, 13, 18, 20, 21].map((h) => (
+                  {[8, 13, 18, 19, 21].map((h) => (
                     <Pressable
                       key={h}
                       onPress={() => dispatch({ type: 'settings', patch: { reminders: { enabled: true, hour: h } } })}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      aria-selected={state.reminders.hour === h}
                       style={[styles.goal, state.reminders.hour === h && styles.goalActive]}
                     >
                       <Text style={[styles.goalText, state.reminders.hour === h && { color: C.white }]}>{h}:00</Text>
@@ -160,7 +173,7 @@ export default function ProfileScreen() {
               )}
             </>
           )}
-          <Button3D title="Ricomincia da capo" variant="white" textStyle={{ color: C.coralDark }} style={{ marginTop: 8 }} onPress={() => setConfirmReset(true)} />
+          <Button3D title="Ricomincia da capo" variant="white" textStyle={{ color: C.coralText }} style={{ marginTop: 8 }} onPress={() => setConfirmReset(true)} />
         </View>
 
         <View style={styles.about}>
@@ -215,7 +228,7 @@ const styles = StyleSheet.create({
   passport: { ...card, backgroundColor: C.indigo, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, boxShadow: `0px 4px 0px ${C.ink}` },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.sun, borderWidth: 2.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: C.ink, fontFamily: F.display, fontSize: 34 },
-  passKicker: { fontFamily: F.heavy, fontSize: 11, color: C.indigoLight, letterSpacing: 1.4 },
+  passKicker: { fontFamily: F.heavy, fontSize: 12, color: C.indigoLight, letterSpacing: 1.4 },
   name: { fontFamily: F.display, fontSize: 26, color: C.ink },
   sub: { fontFamily: F.bold, fontSize: 14, color: C.inkSoft },
   section: { fontFamily: F.display, fontSize: 20, color: C.ink, marginTop: 24, marginBottom: 10 },
@@ -225,14 +238,14 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: F.hand, fontSize: 16, color: C.inkSoft },
   chart: { ...card, flexDirection: 'row', justifyContent: 'space-between', height: 160, padding: 12 },
   barCol: { flex: 1, alignItems: 'center' },
-  barVal: { fontFamily: F.heavy, fontSize: 11, color: C.inkSoft, height: 16 },
+  barVal: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft, height: 16 },
   barTrack: { flex: 1, width: 20, justifyContent: 'flex-end', backgroundColor: C.paper, borderRadius: 6, borderWidth: 2, borderColor: C.ink, overflow: 'hidden' },
   bar: { width: '100%' },
   barLabel: { fontFamily: F.heavy, fontSize: 13, color: C.ink, marginTop: 4 },
   stamps: { ...card, flexDirection: 'row', flexWrap: 'wrap', padding: 10, rowGap: 14 },
   achCell: { width: '33.33%', alignItems: 'center', paddingHorizontal: 4 },
   achTitle: { fontFamily: F.heavy, fontSize: 12, color: C.ink, marginTop: 6, textAlign: 'center' },
-  achDesc: { fontFamily: F.regular, fontSize: 10, color: C.inkSoft, textAlign: 'center' },
+  achDesc: { fontFamily: F.regular, fontSize: 12, color: C.inkSoft, textAlign: 'center' },
   settings: { ...card, padding: 14 },
   label: { fontFamily: F.heavy, fontSize: 15, color: C.ink },
   input: { marginTop: 6, borderWidth: 2, borderColor: C.ink, borderRadius: 12, padding: 10, fontFamily: F.bold, fontSize: 16, color: C.ink, backgroundColor: C.paper },

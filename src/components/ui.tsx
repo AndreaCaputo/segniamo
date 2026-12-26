@@ -1,21 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { C, F } from '../theme';
 
-type Variant = 'coral' | 'indigo' | 'mint' | 'sun' | 'white' | 'ghost' | 'green' | 'blue' | 'red' | 'orange' | 'yellow' | 'purple';
+type Variant = 'coral' | 'indigo' | 'mint' | 'sun' | 'white' | 'ghost';
 
-const VARIANTS: Record<string, { bg: string; text: string }> = {
+const VARIANTS: Record<Exclude<Variant, 'ghost'>, { bg: string; text: string }> = {
   coral: { bg: C.coral, text: C.white },
-  red: { bg: C.coral, text: C.white },
   indigo: { bg: C.indigo, text: C.white },
-  blue: { bg: C.indigo, text: C.white },
-  purple: { bg: C.plum, text: C.white },
-  mint: { bg: C.mint, text: C.white },
-  green: { bg: C.mint, text: C.white },
+  mint: { bg: C.mint, text: C.ink },
   sun: { bg: C.sun, text: C.ink },
-  yellow: { bg: C.sun, text: C.ink },
-  orange: { bg: C.orange, text: C.white },
   white: { bg: C.white, text: C.ink },
 };
 
@@ -41,7 +35,7 @@ export function Button3D({
 }) {
   if (variant === 'ghost') {
     return (
-      <Pressable onPress={disabled ? undefined : onPress} style={[{ height: 40, alignItems: 'center', justifyContent: 'center' }, style]}>
+      <Pressable onPress={onPress} disabled={disabled} hitSlop={4} accessibilityRole="button" style={[{ height: 40, alignItems: 'center', justifyContent: 'center' }, style]}>
         {({ pressed }) => (
           <Text style={[{ fontFamily: F.heavy, fontSize: 15, color: C.inkSoft, opacity: pressed ? 0.6 : 1, textDecorationLine: 'underline' }, textStyle]}>
             {title}
@@ -52,7 +46,7 @@ export function Button3D({
   }
   const v = disabled ? { bg: C.paperDark, text: C.inkFaint } : VARIANTS[variant];
   return (
-    <Pressable onPress={disabled ? undefined : onPress} style={[{ height: height + 5 }, style]} accessibilityRole="button">
+    <Pressable onPress={onPress} disabled={disabled} style={[{ height: height + 5 }, style]} accessibilityRole="button">
       {({ pressed }) => {
         const down = pressed && !disabled;
         return (
@@ -73,7 +67,7 @@ export function Button3D({
             }}
           >
             {children ?? (
-              <Text style={[{ color: v.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.2 }, textStyle]}>{title}</Text>
+              <Text style={[{ color: v.text, fontFamily: F.display, fontSize: 19, letterSpacing: 0.2 }, textStyle]}>{title}</Text>
             )}
           </View>
         );
@@ -82,19 +76,21 @@ export function Button3D({
   );
 }
 
-/** Selectable card used by multiple-choice exercises. */
+/** Selectable card used by multiple-choice exercises. Once it shows a verdict (`state`) it no longer reacts to taps. */
 export function ChoiceCard({
   selected,
   state,
   onPress,
   children,
   style,
+  pad = 8,
 }: {
   selected?: boolean;
   state?: 'correct' | 'wrong' | 'disabled' | null;
   onPress?: () => void;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  pad?: number;
 }) {
   let bg: string = C.white;
   let line: string = C.ink;
@@ -104,7 +100,7 @@ export function ChoiceCard({
   if (state === 'disabled') line = C.inkFaint;
   const sel = selected || state === 'correct' || state === 'wrong';
   return (
-    <Pressable onPress={state === 'disabled' ? undefined : onPress} style={style}>
+    <Pressable onPress={onPress} disabled={!!state} style={style} accessibilityRole="button" aria-selected={!!selected}>
       {({ pressed }) => (
         <View
           style={{
@@ -117,7 +113,7 @@ export function ChoiceCard({
             boxShadow: pressed || sel || state === 'disabled' ? 'none' : `0px 3px 0px ${C.ink}`,
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 8,
+            padding: pad,
             opacity: state === 'disabled' ? 0.45 : 1,
           }}
         >
@@ -149,14 +145,6 @@ export function ProgressBar({ progress, color = C.coral, height = 18 }: { progre
       <Animated.View style={{ height: '100%', width, backgroundColor: color, borderRightWidth: progress > 0 && progress < 1 ? 2.5 : 0, borderColor: C.ink }} />
     </View>
   );
-}
-
-export function H1({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text style={[{ fontFamily: F.display, fontSize: 28, color: C.ink, letterSpacing: -0.5 }, style]}>{children}</Text>;
-}
-
-export function Body({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text style={[{ fontFamily: F.regular, fontSize: 16, color: C.inkSoft, lineHeight: 22 }, style]}>{children}</Text>;
 }
 
 /** Speech bubble with a little tail pointing left (towards the mascot). */
@@ -226,11 +214,23 @@ export function PostStamp({ children, size = 48, color = C.sun, rotate = 6 }: { 
   );
 }
 
+/** True when the user asked the system to reduce motion: skip looping animations. */
+export function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduced).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    return () => sub.remove();
+  }, []);
+  return reduced;
+}
+
 /** Bouncing animation wrapper. */
 export function Bounce({ children, active = true }: { children: React.ReactNode; active?: boolean }) {
   const v = useRef(new Animated.Value(0)).current;
+  const still = useReducedMotion();
   useEffect(() => {
-    if (!active) return;
+    if (!active || still) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(v, { toValue: -6, duration: 600, useNativeDriver: true }),
@@ -239,7 +239,7 @@ export function Bounce({ children, active = true }: { children: React.ReactNode;
     );
     loop.start();
     return () => loop.stop();
-  }, [active, v]);
+  }, [active, still, v]);
   return <Animated.View style={{ transform: [{ translateY: v }] }}>{children}</Animated.View>;
 }
 
@@ -256,13 +256,15 @@ export function PopIn({ children, delay = 0, style }: { children: React.ReactNod
   );
 }
 
-/** Re-renders every second and formats milliseconds as m:ss. */
+/** While time is left, re-renders every second and formats milliseconds as m:ss. */
 export function useCountdown(ms: number) {
   const [, setT] = useState(0);
+  const running = ms > 0;
   useEffect(() => {
+    if (!running) return;
     const i = setInterval(() => setT((x) => x + 1), 1000);
     return () => clearInterval(i);
-  }, []);
+  }, [running]);
   const total = Math.max(0, Math.round(ms / 1000));
   const m = Math.floor(total / 60);
   const s = total % 60;

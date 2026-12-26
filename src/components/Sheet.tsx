@@ -1,23 +1,30 @@
 import React from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { C } from '../theme';
+import { C, MAX_WIDTH } from '../theme';
 
 /** Bottom sheet modal. */
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType={Platform.OS === 'web' ? 'fade' : 'slide'} onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
-        <View style={styles.grip} />
-        {children}
+      <View style={styles.root}>
+        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Chiudi" />
+        <View style={styles.sheet}>
+          <View style={styles.grip} />
+          {children}
+        </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(43,34,80,0.45)' },
+  root: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,34,80,0.45)' },
   sheet: {
+    width: '100%',
+    maxWidth: MAX_WIDTH,
+    maxHeight: '92%',
+    alignSelf: 'center',
     backgroundColor: C.paper,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,

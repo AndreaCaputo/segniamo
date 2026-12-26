@@ -8,6 +8,7 @@ import Mascot from '../components/Mascot';
 import { Button3D, ChoiceCard, PopIn, StampLabel } from '../components/ui';
 import { Cross } from '../components/Icons';
 import { C, F } from '../theme';
+import { useBack } from '../utils/useBack';
 
 const DURATION = 60;
 
@@ -26,6 +27,12 @@ export default function LightningScreen({ onExit }: { onExit: () => void }) {
   const prevBest = useRef(state.lightningBest);
   const timerW = useRef(new Animated.Value(1)).current;
 
+  useBack(() => {
+    if (phase === 'play') setPhase('done');
+    else onExit();
+    return true;
+  });
+
   useEffect(() => {
     if (phase !== 'play') return;
     Animated.timing(timerW, { toValue: 0, duration: DURATION * 1000, useNativeDriver: false }).start();
@@ -43,7 +50,7 @@ export default function LightningScreen({ onExit }: { onExit: () => void }) {
   }, [phase, timerW]);
 
   useEffect(() => {
-    if (phase === 'done') {
+    if (phase === 'done' && reviews.current.length > 0) {
       dispatch({ type: 'lightning', score, xp: score * 2, reviews: reviews.current });
     }
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -85,7 +92,7 @@ export default function LightningScreen({ onExit }: { onExit: () => void }) {
         </PopIn>
         <Text style={styles.big}>{score === 1 ? 'cartolina riconosciuta' : 'cartoline riconosciute'}</Text>
         <Text style={styles.sub}>
-          +{score * 2} PE · +{Math.floor(score / 2)} francobolli
+          +{score * 2} PE · +{Math.floor(score / 2)} {Math.floor(score / 2) === 1 ? 'francobollo' : 'francobolli'}
         </Text>
         <Mascot size={110} mood={score >= 10 ? 'cheer' : 'happy'} />
         <Button3D title="Riprova" variant="indigo" style={{ alignSelf: 'stretch', marginTop: 20 }} onPress={() => {
@@ -107,7 +114,7 @@ export default function LightningScreen({ onExit }: { onExit: () => void }) {
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 20) }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => setPhase('done')} style={styles.close} hitSlop={10}>
+        <Pressable onPress={() => setPhase('done')} style={styles.close} hitSlop={10} accessibilityRole="button" accessibilityLabel="Termina">
           <Cross size={18} color={C.ink} />
         </Pressable>
         <View style={styles.timer}>

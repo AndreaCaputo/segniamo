@@ -29,4 +29,11 @@ export function weekStart(d: Date = new Date()): string {
   return dayKey(copy);
 }
 
+/** Whole hours left today, at least 1 (shown as "scade tra N h"). */
+export function hoursToMidnight(now = new Date()): number {
+  const m = new Date(now);
+  m.setHours(24, 0, 0, 0);
+  return Math.max(1, Math.ceil((m.getTime() - now.getTime()) / 3600000));
+}
+
 export const WEEKDAYS_SHORT = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];

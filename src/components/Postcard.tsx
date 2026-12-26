@@ -101,13 +101,15 @@ export default function Postcard({
         {!back ? (
           <>
             <View style={styles.headRow}>
-              {size === 'sm' ? (
+              {/* the colour stays in the dot: as text most category colours are unreadable on white */}
+              <View style={styles.catRow}>
                 <View style={[styles.catDot, { backgroundColor: cat.color }]} />
-              ) : (
-                <Text style={[styles.cat, { color: cat.color }]} numberOfLines={1}>
-                  {sign.category.toUpperCase()}
-                </Text>
-              )}
+                {size !== 'sm' && (
+                  <Text style={styles.cat} numberOfLines={1}>
+                    {sign.category.toUpperCase()}
+                  </Text>
+                )}
+              </View>
               <PostStamp size={d.stamp} color={cat.light} rotate={5}>
                 <Text style={{ fontSize: d.stamp * 0.42 }}>{cat.emoji}</Text>
               </PostStamp>
@@ -117,9 +119,9 @@ export default function Postcard({
               <ArtBackground color={cat.color} light={cat.light} id={`pat_${sign.id}_${size}`} />
               <SignView sign={sign} size={d.art} animate={animate} />
             </View>
-            <View style={styles.footRow}>
+            <View style={[styles.footRow, size === 'sm' && styles.footStack]}>
               {!hideWord ? (
-                <Text style={[styles.word, { fontSize: d.word }]} numberOfLines={1} adjustsFontSizeToFit>
+                <Text style={[styles.word, { fontSize: size === 'sm' && sign.word.length > 8 ? 23 : d.word }]} numberOfLines={1} adjustsFontSizeToFit>
                   {sign.word}
                 </Text>
               ) : (
@@ -179,7 +181,8 @@ const styles = StyleSheet.create({
     boxShadow: `0px 5px 0px ${C.ink}`,
   },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, gap: 6 },
-  cat: { fontFamily: F.display, fontSize: 12, letterSpacing: 1.2, flexShrink: 1 },
+  catRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  cat: { fontFamily: F.display, fontSize: 12, color: C.ink, letterSpacing: 1.2, flexShrink: 1 },
   catDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.ink },
   art: {
     borderRadius: 12,
@@ -190,13 +193,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, gap: 6 },
+  // small cards: stamps go under the word, side by side they would cut it
+  footStack: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
   word: { fontFamily: F.hand, color: C.ink, flexShrink: 1, paddingRight: 8 },
-  flipHint: { fontFamily: F.bold, fontSize: 11, color: C.inkFaint, textAlign: 'center', marginTop: 2 },
+  flipHint: { fontFamily: F.bold, fontSize: 12, color: C.inkSoft, textAlign: 'center', marginTop: 2 },
   backRow: { flexDirection: 'row', flex: 1 },
   backWord: { fontFamily: F.hand, color: C.coral, marginBottom: 4 },
   backText: { fontFamily: F.regular, fontSize: 13, color: C.ink, lineHeight: 18 },
   backTip: { fontFamily: F.bold, fontSize: 12, color: C.indigo, marginTop: 8, lineHeight: 17 },
   divider: { width: 2, backgroundColor: C.line, borderRadius: 1 },
-  fieldLabel: { fontFamily: F.heavy, fontSize: 10, color: C.inkFaint, letterSpacing: 0.8, textTransform: 'uppercase' },
+  fieldLabel: { fontFamily: F.heavy, fontSize: 12, color: C.inkSoft, letterSpacing: 0.8, textTransform: 'uppercase' },
   fieldValue: { fontFamily: F.hand, fontSize: 18, color: C.ink, lineHeight: 20 },
 });

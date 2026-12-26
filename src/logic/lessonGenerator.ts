@@ -1,4 +1,5 @@
 import { LessonDef, Loc, Move, SIGNS, SIGN_BY_ID, Sign, UNITS } from '../data/course';
+import { HANDS } from '../data/hands';
 import type { GameState } from '../state/types';
 import { dueSigns } from './srs';
 
@@ -27,10 +28,14 @@ const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 let counter = 0;
 const k = (p: string) => `${p}_${counter++}`;
 
+/** Signs drawn identically (e.g. O and 0, V and 2) can't be told apart, so never offer one as a wrong answer for the other. */
+export const looks = (s: Sign) => JSON.stringify([HANDS[s.hand], HANDS[s.hand2 ?? s.hand], !!s.twoHands, s.location, s.movement]);
+const differs = (a: Sign, b: Sign) => a.id !== b.id && looks(a) !== looks(b);
+
 function distractors(target: Sign, pool: Sign[], n: number): Sign[] {
-  const sameCat = shuffle(pool.filter((s) => s.id !== target.id && s.category === target.category));
-  const other = shuffle(SIGNS.filter((s) => s.id !== target.id && s.category === target.category && !sameCat.includes(s)));
-  const any = shuffle(SIGNS.filter((s) => s.id !== target.id && s.category !== target.category));
+  const sameCat = shuffle(pool.filter((s) => differs(s, target) && s.category === target.category));
+  const other = shuffle(SIGNS.filter((s) => differs(s, target) && s.category === target.category && !sameCat.includes(s)));
+  const any = shuffle(SIGNS.filter((s) => differs(s, target) && s.category !== target.category));
   return [...sameCat, ...other, ...any].slice(0, n);
 }
 
@@ -46,13 +51,12 @@ function trueFalse(sign: Sign, pool: Sign[]): Exercise {
   return { key: k('tf'), kind: 'truefalse', sign, shown, answer };
 }
 function match(pool: Sign[], must: Sign[] = []): Exercise {
-  const rest = shuffle(pool.filter((s) => !must.includes(s)));
-  const pairs = [...must, ...rest].slice(0, 4);
+  const pairs: Sign[] = [];
+  const add = (s: Sign) => pairs.length < 4 && pairs.every((p) => differs(p, s)) && pairs.push(s);
+  must.forEach(add);
+  shuffle(pool.filter((s) => !must.includes(s))).forEach(add);
   // ensure 4 pairs when the pool is small
-  if (pairs.length < 4) {
-    const cat = pairs[0]?.category ?? 'Alfabeto';
-    pairs.push(...shuffle(SIGNS.filter((s) => s.category === cat && !pairs.includes(s))).slice(0, 4 - pairs.length));
-  }
+  if (pairs.length < 4) shuffle(SIGNS.filter((s) => s.category === (pairs[0]?.category ?? 'Alfabeto'))).forEach(add);
   return { key: k('match'), kind: 'match', pairs: shuffle(pairs) };
 }
 function mirror(sign: Sign): Exercise {
@@ -82,7 +86,15 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 function spell(word: string): Exercise {
   const letters = word.split('');
-  const extra = shuffle(ALPHABET.filter((l) => !letters.includes(l))).slice(0, Math.max(3, 8 - letters.length));
+  // bank tiles show only the drawn hand: skip letters drawn like one in the word (I/J)
+  const shapes = new Set(letters.map((l) => JSON.stringify(HANDS[l])));
+  const extra: string[] = [];
+  for (const l of shuffle(ALPHABET)) {
+    const shape = JSON.stringify(HANDS[l]);
+    if (extra.length >= Math.max(3, 8 - letters.length) || shapes.has(shape)) continue;
+    shapes.add(shape);
+    extra.push(l);
+  }
   return { key: k('spell'), kind: 'spell', word, bank: shuffle([...letters, ...extra]) };
 }
 

@@ -1,6 +1,5 @@
 // "Cartolina" visual identity: warm paper, deep ink outlines, hard offset shadows,
 // postcards and stamps. Every sign you learn is a postcard you collect.
-import type { ViewStyle } from 'react-native';
 import type { Category } from './data/course';
 
 export const C = {
@@ -8,12 +7,14 @@ export const C = {
   paperDark: '#F4E7D2',
   card: '#FFFFFF',
   ink: '#2B2250',
-  inkSoft: '#6B6489',
+  inkSoft: '#625B80',
   inkFaint: '#B9B2CC',
   line: '#E9DCC6',
 
-  coral: '#FF5A4E',
+  coral: '#F04C42',
   coralDark: '#D63F35',
+  /** coral / mint dark enough for small text (WCAG 4.5:1 on paper and light tints) */
+  coralText: '#B83229',
   coralLight: '#FFE1DC',
   indigo: '#5B4BE0',
   indigoDark: '#4133B8',
@@ -24,6 +25,7 @@ export const C = {
   mint: '#22C19A',
   mintDark: '#15997A',
   mintLight: '#D6F7EC',
+  mintText: '#117A61',
   sky: '#4FB3FF',
   skyLight: '#DDF0FF',
   pink: '#FF8FB1',
@@ -31,19 +33,17 @@ export const C = {
   plum: '#A35BD6',
 
   white: '#FFFFFF',
-  // legacy aliases used by a few components
-  text: '#2B2250',
-  grayText: '#6B6489',
-  gray: '#E9DCC6',
-  grayDark: '#B9B2CC',
-  red: '#FF5A4E',
-  blue: '#5B4BE0',
-  yellow: '#FFC23D',
-  yellowDark: '#E3A31B',
-  green: '#22C19A',
-  teal: '#22C19A',
-  purple: '#A35BD6',
 };
+
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** White or ink, whichever reads better on `bg` (white only if it reaches 3:1, enough for bold labels and icons). */
+export function onColor(bg: string) {
+  return 1.05 / (luminance(bg) + 0.05) >= 3 ? C.white : C.ink;
+}
 
 export const SKIN_TONES = [
   { fill: '#F9D3B4', shade: '#EDB78F' },
@@ -51,6 +51,9 @@ export const SKIN_TONES = [
   { fill: '#C68A5E', shade: '#A9714A' },
   { fill: '#8D5A3B', shade: '#74462C' },
 ];
+
+/** Widest column on tablets. */
+export const MAX_WIDTH = 560;
 
 export const F = {
   regular: 'Nunito_600SemiBold',
@@ -84,13 +87,3 @@ export const UNIT_COLORS: { main: string; light: string }[] = [
   { main: C.orange, light: '#FFE6D4' },
   { main: C.indigo, light: C.indigoLight },
 ];
-
-/** Sticker look: ink outline + hard offset shadow. */
-export function sticker(offset = 4, radius = 18): ViewStyle {
-  return {
-    borderWidth: 2.5,
-    borderColor: C.ink,
-    borderRadius: radius,
-    boxShadow: `0px ${offset}px 0px ${C.ink}`,
-  };
-}

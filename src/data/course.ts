@@ -304,8 +304,4 @@ export const UNITS: UnitDef[] = [
 export const ALL_LESSONS: LessonDef[] = UNITS.flatMap((u) => u.lessons);
 export const LESSON_BY_ID: Record<string, LessonDef> = Object.fromEntries(ALL_LESSONS.map((l) => [l.id, l]));
 
-export function unitOfLesson(lessonId: string): UnitDef | undefined {
-  return UNITS.find((u) => u.lessons.some((l) => l.id === lessonId));
-}
-
 export const CATEGORIES: Category[] = ['Alfabeto', 'Saluti', 'Numeri', 'Persone', 'Emozioni', 'Domande', 'Cibo', 'Casa e luoghi'];
