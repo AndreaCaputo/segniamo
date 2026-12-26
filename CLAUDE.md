@@ -9,6 +9,7 @@ App Expo (SDK 58, React Native 0.88, TypeScript) per imparare la LIS in stile gi
 - APK Android: `npx eas-cli@latest build -p android --profile preview` (account Expo `frost7337`, progetto `@frost7337/segniamo`)
 - Web/iPhone: `npx expo export -p web` poi `npx eas-cli@latest deploy --prod` → https://segniamo.expo.app
   - Se l'indirizzo principale resta alla versione vecchia: `npx eas-cli@latest deploy:alias --prod --id <id-deployment>`
+- GitHub Pages: ogni push su `main` prova, costruisce e pubblica (`.github/workflows/deploy.yml`, sotto `/segniamo` tramite `BASE_URL` in `app.config.js`). In `public/` usare solo percorsi relativi.
 - Prima di ogni nuova build: aumentare `expo.version` e `expo.android.versionCode` in `app.json`.
 - Rilascio APK per gli utenti: allegare l'APK a una GitHub Release (`gh release create vX.Y.Z segniamo-X.Y.Z.apk`).
 
